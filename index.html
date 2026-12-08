@@ -234,6 +234,12 @@ footer{display:flex;flex-direction:column;gap:8px;padding:7px 8px calc(9px + env
 /* Подсказка-пульс (ftue): белое кольцо в контуре. */
 .hint{animation:hint .9s ease-in-out infinite}
 @keyframes hint{0%,100%{transform:scale(1);box-shadow:inset 0 calc(-1 * var(--lip)) 0 var(--b-lip),0 0 0 3px #fff,0 0 0 5px var(--ink)}50%{transform:scale(1.06);box-shadow:inset 0 calc(-1 * var(--lip)) 0 var(--b-lip),0 0 0 6px rgba(255,255,255,.55),0 0 0 8px rgba(43,33,64,.35)}}
+/* v0.6.1: табличка «зовёт» (атрибут data-call ставит ui.js; руки после первой половины поля 1 нет — зовут сами таблички).
+   Платная по карману мягко подпрыгивает раз в 4 с («Доход» — со сдвигом 2 с, чтобы не хором); «Слить» зовёт своим .tight,
+   «Собрать урожай» — пульсом, Ливень — .ready. */
+.plq--seed[data-call]:not(.hint),.plq--income[data-call]:not(.hint){animation:plqcall 4s ease-out infinite}
+.plq--income[data-call]:not(.hint){animation-delay:2s}
+@keyframes plqcall{0%,13%,100%{transform:translateY(0)}4%{transform:translateY(-8px) scale(1.04)}8.5%{transform:translateY(0) scale(.98,1.02)}}
 
 /* ================= бумага: карточки ================= */
 /* .card — кремовая бумага с контуром, губой и мягкой тенью. html-префикс — поверх старого вида из screens.css. */
@@ -262,7 +268,7 @@ html .card p{color:var(--ink-soft);font-weight:800}
   .plq--merge #ico-merge{width:110px;height:38px}
 }
 @media (prefers-reduced-motion: reduce){
-  .hint,#btn-rain.ready,#btn-rain.ready::after,.btn--gold,#btn-harvest.btn--gold,#bar-fill::after,.ln.next,.ln.cart.ready,.plq--merge.tight,.plq--merge.tight.hint{animation:none}
+  .hint,#btn-rain.ready,#btn-rain.ready::after,.btn--gold,#btn-harvest.btn--gold,#bar-fill::after,.ln.next,.ln.cart.ready,.plq--merge.tight,.plq--merge.tight.hint,.plq[data-call]{animation:none}
   .plq .price.blink,.plq .plq-what.blink{animation:none}
 }
 
@@ -309,18 +315,39 @@ html .card p{color:var(--ink-soft);font-weight:800}
 #btn-harvest::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%);animation:shimmer 1.6s ease-in-out infinite}
 @keyframes shimmer{0%{transform:translateX(-110%)}55%,100%{transform:translateX(110%)}}
 
-/* --- обучение: рука на кнопках (DOM); пузырь — подсказка к значку новинки поля --- */
+/* --- обучение v0.6.1: затемнение с окном + подпись 3–5 слов (ftue.js); рука — поверх затемнения.
+   Затемнение — фон слоя #tutor: радиальный градиент, прозрачный эллипс вокруг объекта с мягким краем (место и размер ставит
+   ftue.js каждый кадр). Canvas-слой и огромная box-shadow в headless Chrome компоновались неверно — градиент фона везде одинаков.
+   #tutor-win — только пунктирная рамка окна. --- */
+#tutor{position:absolute;inset:0;display:none;z-index:7;touch-action:none;cursor:pointer;overflow:hidden}
+#tutor.show{display:block}
+#tutor-win{position:absolute;left:0;top:0;width:0;height:0;border-radius:24px;pointer-events:none;border:2.5px dashed rgba(255,248,232,.62)}
+#tutor-cap{position:absolute;left:0;top:0;width:max-content;max-width:calc(100% - 24px);padding:0 4px;text-align:center;white-space:normal;text-wrap:balance;font-size:28px;line-height:1.1;font-weight:900;
+  letter-spacing:.2px;pointer-events:none;translate:-50% 0;transform-origin:50% 50%}
+:where(#tutor-cap){color:var(--cream);text-shadow:0 3px 0 var(--ink),2.5px 0 0 var(--ink),-2.5px 0 0 var(--ink),0 -2.5px 0 var(--ink),0 2.5px 0 var(--ink),2px 2px 0 var(--ink),-2px 2px 0 var(--ink),2px -2px 0 var(--ink),-2px -2px 0 var(--ink)}
+#tutor-cap em{font-style:normal}
+:where(#tutor-cap em){color:var(--gold)}
+#tutor-cap.nudge{animation:capnudge .36s ease-out}
+@keyframes capnudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}60%{transform:translateX(6px)}}
 #hand{position:absolute;left:0;top:0;width:56px;height:56px;display:none;pointer-events:none;z-index:7;transform-origin:27% 7%;filter:drop-shadow(2px 4px 3px rgba(0,0,0,.3))}
 #hand.show{display:block}
-#bubble{position:absolute;left:0;top:0;display:none;white-space:nowrap;font-weight:900;font-size:16px;padding:6px 12px;border-radius:14px;pointer-events:none;z-index:7}
-:where(#bubble){background:var(--cream);color:var(--ink);box-shadow:0 0 0 2.5px var(--ink),0 4px 0 rgba(0,0,0,.2)}
-#bubble::after{content:'';position:absolute;left:calc(50% + var(--tail,0px));bottom:-9px;width:14px;height:14px;transform:translateX(-50%) rotate(45deg);border-radius:0 0 4px 0}
-:where(#bubble)::after{background:var(--cream);box-shadow:2.5px 2.5px 0 var(--ink)}
-#bubble.show{display:block;animation:bubble .9s ease-in-out infinite}
-/* пузырь под значком (новинка поля): хвостик сверху */
-#bubble.up::after{bottom:auto;top:-9px;transform:translateX(-50%) rotate(225deg)}
-#bubble.wrap{white-space:normal;width:max-content;max-width:min(372px,calc(100% - 12px));font-size:13px;line-height:1.2;text-align:left}
-@keyframes bubble{0%,100%{margin-top:0}50%{margin-top:-4px}}
+@media (max-width:370px){ #tutor-cap{font-size:25px} }
+@media (max-height:700px){ #tutor-cap{font-size:24px} }
+
+/* --- попап «Новое на поле» (ui.js, экран mech): живая сценка новинки, подпись, силуэты новых овощей, «Играть» --- */
+.card--mech{padding:14px 16px 16px}
+.card--mech .mk-new{display:inline-block;font-size:14px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:2px 12px;border-radius:10px;margin:0 0 2px}
+:where(.card--mech .mk-new){background:var(--accent-orange);color:#fff;text-shadow:0 1.5px 0 rgba(43,33,64,.5);box-shadow:0 2px 0 var(--accent-orange-dark)}
+.card--mech h2{margin:2px 0 8px}
+.card--mech .mk-scene{display:block;width:220px;height:160px;margin:0 auto;border-radius:16px}
+:where(.card--mech .mk-scene){background:var(--grass,#7cc35a);box-shadow:inset 0 0 0 2.5px var(--ink),0 3px 0 rgba(43,33,64,.25)}
+.card--mech .mk-cap{font-size:18px;font-weight:900;line-height:1.2;margin:10px 4px 6px}
+:where(.card--mech .mk-cap){color:var(--ink)}
+.card--mech .mk-veg{display:flex;align-items:center;justify-content:center;gap:4px;margin:2px 0 10px;min-height:34px}
+.card--mech .mk-veg small{font-size:12px;font-weight:800;margin-right:4px}
+:where(.card--mech .mk-veg small){color:var(--ink-soft)}
+.card--mech .mk-veg canvas{width:34px;height:34px}
+@media (max-height:700px){ .card--mech{padding:10px 14px 12px} .card--mech .mk-cap{margin:8px 4px 4px} .card--mech .mk-veg{margin:0 0 6px} }
 
 /* --- летящие значки и всплывающие надписи (над всем) --- */
 #fly{position:absolute;inset:0;pointer-events:none;z-index:8;overflow:hidden}
@@ -431,7 +458,7 @@ html .card p{color:var(--ink-soft);font-weight:800}
   .card .m-foot{display:flex;gap:6px;justify-content:center;align-items:center} .card .m-foot .btn{margin:0;padding:8px 14px;font-size:16px}
 }
 @media (prefers-reduced-motion: reduce){
-  .card,#bubble.show{animation:none}
+  .card,#tutor-cap.nudge{animation:none}
   #toast,.plq .fill{transition:none}
   #btn-harvest::after,.plq.glint::after{animation:none;display:none}
 }
@@ -469,7 +496,7 @@ html .card p{color:var(--ink-soft);font-weight:800}
     </div>
   </footer>
   <div id="overlay"><div class="card" id="card"></div></div>
-  <div id="bubble"></div>
+  <div id="tutor" aria-live="polite"><div id="tutor-win" aria-hidden="true"></div><div id="tutor-cap"></div></div>
   <canvas id="hand" width="112" height="112" aria-hidden="true"></canvas>
   <div id="fly" aria-hidden="true"></div>
   <div id="toast" class="hide"></div>
@@ -495,8 +522,9 @@ const CFG = {
   FW: 360, FH: 480,     // виртуальная коробка, в которой лежат все поля, юниты
   // Я3: скорость по рангу на поле (tier − FIELDS[].buy), как и радиус: мелочь быстрая, крупные тяжёлые — кинетика главный множитель
   // сока (DESIGN §19.4, «дождь» 40–70 ударов/с). Было V0 160 · 0.96^(ступень − 1) по абсолютной ступени: на поле 5 — 86–106 ед./с.
-  V_LO: 200,            // скорость покупной ступени поля, юнитов/с
-  V_DECAY: 0.94,        // ×0.94 за ранг: ранги 0…5 — 200, 188, 177, 166, 156, 147
+  // Т (v0.6.1, плейтест Андрея: «замедлим темп на 20 %»): было 200 · 0.94^ранг (200 → 147); крупные замедлены чуть меньше — они и так тяжёлые
+  V_LO: 160,            // скорость покупной ступени поля, юнитов/с
+  V_DECAY: 0.95,        // ×0.95 за ранг: ранги 0…5 — 160, 152, 144, 137, 130, 124
   // v0.6: радиус по рангу ступени на поле (tier − FIELDS[].buy), а не по абсолютной ступени: нижняя — мелочь, верхняя — крупная.
   R_LO: 9,              // радиус покупной ступени поля, юниты (было 14 у горошины)
   R_STEP: 2.2,          // +2.2 за ранг: ранги 0…5 — 9 … 20
@@ -513,17 +541,19 @@ const CFG = {
   // вместимость не дошла до FIELDS[].capMax; дальше уровень только ускоряет ящик. Цена = value(лавка) · seed · seedG^(уровень − 1):
   // привязана к уровню и нынешней лавке, а не к числу покупок застрявшей ступени (в v0.5 на поле 3 — 44 млн).
   SEED_K: 4, SEED_G: 1.06,   // FIELDS[].price.seed / seedG
-  SEED_TRAY: 0.25,      // после максимума мест: ящик быстрее на 25 % за уровень (два уровня — и «Рассада» на максимуме)…
-  SEED_TRAY_MAX: 1.5,   // …но не больше ×1.5: после сжатия поле добирается за SQ_FILL / 1.5 с (цикл «тесно → сжал» короче, но ≥ 5 с)
+  SEED_TRAY: 0.25,      // после максимума мест: ящик быстрее на 25 % за уровень (один уровень — и «Рассада» на максимуме)…
+  SEED_TRAY_MAX: 1.25,  // …но не больше ×1.25 (Т: было ×1.5 — два уровня): после сжатия поле добирается за SQ_FILL / 1.25 = 6 с, цикл ≥ 6 с
   START_BUYS: 1,        // стартовых монет на столько покупок: первая «Рассада» — сразу
   // v0.6 «Доход · ур. N»: уровень 1 = стартовая грядка; уровни из FIELDS[].inc.beds дают грядку в следующее место (slots по порядку),
   // остальные — +INC_STEP ко всем грядкам (складываются: ×1.15, ×1.30, …). Цена = value(покупной) · inc.k · inc.g^(уровень − 1). Бесконечен.
   // Я2: сноровка, премия ящика и цепочки тоже × incMult — иначе их доля тает к концу поля. (Сложные проценты пробовали: ленивый ближе,
   // но доход к концу поля рос ×10⁴ — 99 % цели в последней трети, шкала урожая стояла пустой.)
-  INC_STEP: 0.15,
+  INC_STEP: 0.25,       // Т (v0.6.1): было +15 % — уровни реже и весомее (покупка раз в 4–6 с, а не 2,5–3 с)
   // Я3: цена «Дохода» × incMult^INC_NORM — уровень стоит примерно одинаковое число секунд дохода и в начале, и в конце поля
   // (без этого цена ×g за уровень обгоняла линейные +15 %: к концу поля 4–5 «обе серые» 14–15 с; с ним рост цены g — 1.05–1.25)
-  INC_NORM: 1,
+  // Т (v0.6.1): 0 — цена «Дохода» снова k · g^(ур − 1) без множителя: с +25 % и g 1.3–1.7 уровней в 2–3 раза меньше, а последняя
+  // четверть поля не «стоит» (при 1 цена росла ×g·1.1 за уровень, а доход на насыщенном поле — только на шаг процентов: серые 13–15 с)
+  INC_NORM: 0,
   BED_HALF: 6,          // полутолщина грядки (капсула), юниты
   // «Слить» — зов пары (v0.6): младшая пара поворачивает друг к другу и летит быстрее; коснулись — слияние (звено 1, заряжен).
   CALL_SEC: 0.45,       // не встретились за столько — слияние в середине отрезка (кнопка не имеет права «не сработать»)
@@ -553,7 +583,7 @@ const CFG = {
   RAIN_GROWTH: 1.2,     // каждый следующий Ливень на поле требует в 1.2 раза больше ударов
   // «Сжатие» (DESIGN §19.5): «Слить» горит, когда тесно (поле полно); нажатие зовёт все непересекающиеся пары разом (волна),
   // пока остаются пары — следующая волна без нажатий; итог — по одному овощу на ступень. После — ящик-насос добирает зазор.
-  SQ_FILL: 5.5,         // после сжатия ящик добирает весь зазор за столько секунд: средний интервал = SQ_FILL / зазор…
+  SQ_FILL: 7,           // после сжатия ящик добирает весь зазор за столько секунд: средний интервал = SQ_FILL / зазор… (Т: было 5.5 — цикл 4.5–5 с, стал 6.5–7.5)
   SQ_SHAPE: [0.2, 1.6], // …но не ровный: интервал · (a + b · доля добранного) — в начале чаще, к концу реже (среднее ×1): «поп-поп-поп»
                         // наливается быстро, и поле в среднем полнее (ровный интервал держал нетерпеливого на 55–58 % мест)
   SQ_FILL_MIN: 0.06, SQ_FILL_MAX: 0.9,  // интервал в этих пределах, с
@@ -582,10 +612,12 @@ const CFG = {
   // Пчёлы (поле 4): радиус, скорость (мелочь — V_LO); удар о грядку платит value(верхняя открытая) · BEE_K и опыляет её (если не опылена):
   // следующие BLOOM_N ударов овощей по ней ×BLOOM_MUL; снова опылить грядку можно не раньше BLOOM_CD с (иначе рой опылял бы всё
   // и новинка давала бы 35–40 % дохода). Пчёлы приходят с уровнями «Дохода» (FIELDS[].bees.at), до BEE_MAX.
-  BEE_R: 5, BEE_V: 200, BEE_K: 0.015, BLOOM_N: 3, BLOOM_MUL: 4, BLOOM_CD: 6, BEE_MAX: 12,   // Я3: опыление ×4 (было ×3) — доля 10 → ~13 %
+  BEE_R: 5, BEE_V: 160, BEE_K: 0.015, BLOOM_N: 3, BLOOM_MUL: 4, BLOOM_CD: 6, BEE_MAX: 12,   // Я3: опыление ×4 (было ×3) — доля 10 → ~13 %
   // Арбузный взрыв (поле 5): пара верхней открытой — PIP_MIN…PIP_MAX семечек вместо ящика; живут PIP_SEC с, скорость PIP_V;
-  // удар о грядку платит премию ящика / (семечек · PIP_HITS) — PIP_HITS = ударов одного семечка за жизнь (замер sim.mjs mech).
-  PIP_MIN: 10, PIP_MAX: 14, PIP_R: 4, PIP_V: 230, PIP_SEC: 6, PIP_HITS: 8,
+  // удар о грядку платит премию ящика / (семечек · PIP_HITS) — PIP_HITS — делитель: семечки за жизнь возвращают ≈ премию ящика.
+  // Т (v0.6.1): семечки на 20 % медленнее (было 230) бьют реже — 3.9 удара за жизнь (было 7.5): делитель 8 → 6.5, чтобы семечки
+  // возвращали ≈ ту же долю премии ящика, что в v0.6.0 (семечки/премия ≈ 1.1 в sim.mjs mech)
+  PIP_MIN: 10, PIP_MAX: 14, PIP_R: 4, PIP_V: 185, PIP_SEC: 6, PIP_HITS: 6.5,
   SEED_OVER_MAX: 3,     // докопленный урожай: семена × sqrt(заработано/цель), не больше ×3
   RATE_TAU: 20,         // сглаживание оценки дохода в секунду (s.rate: офлайн и «+N/с»), с
   OFFLINE_CAP_H: 2,     // офлайн-доход копится не дольше 2 ч (Сторож в М2 поднимет до 12)
@@ -636,13 +668,19 @@ const VEG = [
 // Покупной овощ и первое слияние (buy + 1) открыты всегда; пока следующая ступень закрыта, пара верхней открытой — в ящик урожая.
 // price: seed/seedG — «Рассада», crate — ящик урожая. inc — «Доход»: beds — уровни, на которых приходит грядка; k, g — цена.
 // aim — ориентиры аудита (sim.mjs): t — время поля нетерпеливым, с; veg — овощей в середине поля (вторая и третья четверти);
-// hps — ударов овощей о грядки в секунду в середине поля; all — то же вместе с пчёлами и семечками (поля 4–5; решение лида Я3).
+// hps — ударов овощей о грядки в секунду в середине поля; all — то же вместе с пчёлами и семечками (поля 4–5; решение лида Я3;
+// Т v0.6.1: тела на 20 % медленнее — 12 / 24 / 28 / 28 / 28 и 40).
+// Т (v0.6.1, «реже и весомее»): мест на старте 9 / 14 / 14 / 14 / 16 (было 6 / 8 / 8 / 8 / 8) — «Рассада» покупается 8–15 раз за поле,
+// а не 12–21, при той же плотности; «Доход» — k · g^(ур − 1) (INC_NORM 0), грядки на ур. 2–10 (все — в первой трети поля: удары);
+// потолок лесенки — на 66–74 % времени (позже — меньше «плато» дохода в конце поля, где покупать нечего).
 const FIELDS = [
-  { n: 1, name: 'Грядка у дома', fence: 'picket', buy: 1, ceil: 4, cap: 6, capMax: 16, shopD: 2, goal: 42400, seeds: 5, rain: 120, mech: null,
-    aim: { t: 72, veg: 10, hps: 15 },
-    price: { seed: 6, seedG: 1.6, crate: 35, mrg: 0.5 },
-    inc: { beds: [2, 3, 5, 7], k: 8, g: 1.25 },
-    ladder: { 2: 0, 3: 0.0771, 4: 0.343 },
+  // Т (v0.6.1): мест 9 → 16 (было 6 → 16) — «Рассада» покупается 8 раз, а не 12: покупок ≤ 16 в минуту при той же плотности (удары ≥ 12/с);
+  // «Доход» дороже на старте и растёт быстрее (k 60, g 1.7; было 8 и 1.25) — к концу поля ур. ~11, а не 27; грядки — на ур. 2–5
+  { n: 1, name: 'Грядка у дома', fence: 'picket', buy: 1, ceil: 4, cap: 9, capMax: 16, shopD: 2, goal: 15300, seeds: 5, rain: 120, mech: null,
+    aim: { t: 72, veg: 10, hps: 12 },
+    price: { seed: 14, seedG: 1.8, crate: 35, mrg: 0.5 },
+    inc: { beds: [2, 3, 4, 5], k: 60, g: 1.7 },
+    ladder: { 2: 0, 3: 0.0747, 4: 0.297 },
     tray: { x: 30, y: 60, at: [68, 99], dir: [1, 1], every: 0.9, pump: 3 },
     poly: [[30, 60], [330, 60], [330, 440], [30, 440]],
     // Я3: грядки отодвинуты от ограды на 57 (проход 51 = крупнейший овощ поля 31 + 20), стартовая — поперёк середины:
@@ -651,11 +689,11 @@ const FIELDS = [
     slots: [[[180, 190], [180, 310]], [[110, 117], [250, 117]], [[110, 383], [250, 383]], [[87, 175], [87, 325]], [[273, 175], [273, 325]]] },
   // поле 2 — новинка «Стога-батуты»: bumpers [x, y, r] — в открытой середине нижней части «Г», вне пути ящика рассады; зазор до грядок
   // и ограды ≥ 50 (крупнейший овощ — 40 — проходит свободно; при 30 он бился в углу «стог — грядка — грядка»). Стартовая грядка — в «рукаве»
-  { n: 2, name: 'Огород', fence: 'wattle', buy: 2, ceil: 7, cap: 8, capMax: 22, shopD: 3, goal: 1890000, seeds: 12, rain: 200, mech: 'bumper',
-    aim: { t: 150, veg: 13, hps: 30 },
-    price: { seed: 23, seedG: 1.4, crate: 8, mrg: 0.2 },
-    inc: { beds: [2, 3, 5, 7, 9, 12, 15, 18], k: 12, g: 1.1 },
-    ladder: { 3: 0, 4: 0.0017, 5: 0.0187, 6: 0.0516, 7: 0.163 },
+  { n: 2, name: 'Огород', fence: 'wattle', buy: 2, ceil: 7, cap: 14, capMax: 24, shopD: 3, goal: 585000, seeds: 12, rain: 200, mech: 'bumper',
+    aim: { t: 150, veg: 13, hps: 24 },
+    price: { seed: 15, seedG: 1.6, crate: 8, mrg: 0.2 },
+    inc: { beds: [2, 3, 4, 5, 6, 7, 8, 9], k: 60, g: 1.33 },
+    ladder: { 3: 0, 4: 0.00253, 5: 0.0114, 6: 0.0354, 7: 0.175 },
     tray: { x: 210, y: 466, at: [210, 415], dir: [0, -1], every: 0.9, pump: 3 },
     poly: [[14, 26], [202.1, 26], [202.1, 228.2], [346, 228.2], [346, 466], [14, 466]],
     spawn: [135, 175], dir: [-1, 0.25], start: 0,
@@ -664,11 +702,11 @@ const FIELDS = [
     slots: [[[91.5, 100], [91.5, 216.3]], [[41.7, 42.6], [174.5, 42.6]], [[29.5, 263.8], [29.5, 430.3]], [[69.3, 449.4], [202.1, 449.4]], [[218.7, 244.8], [329.4, 244.8]],
             [[330.5, 263.8], [330.5, 430.3]], [[218.7, 449.4], [323.9, 449.4]], [[186.6, 61.7], [186.6, 204.4]], [[29.5, 61.7], [29.5, 216.3]]] },
   // поле 3 — новинка «Солнечный зайчик» (s.sun; заменила сухую грядку)
-  { n: 3, name: 'Парник', fence: 'glass', buy: 5, ceil: 10, cap: 8, capMax: 28, shopD: 4, goal: 97500000, seeds: 30, rain: 250, mech: 'sun',
-    aim: { t: 240, veg: 15.5, hps: 35 },
-    price: { seed: 30, seedG: 1.35, crate: 22, mrg: 0.25 },
-    inc: { beds: [2, 3, 5, 7, 10, 13, 16, 20, 24], k: 15, g: 1.06 },
-    ladder: { 6: 0, 7: 0.00692, 8: 0.0367, 9: 0.102, 10: 0.23 },
+  { n: 3, name: 'Парник', fence: 'glass', buy: 5, ceil: 10, cap: 14, capMax: 28, shopD: 4, goal: 26900000, seeds: 30, rain: 250, mech: 'sun',
+    aim: { t: 240, veg: 15.5, hps: 28 },
+    price: { seed: 15, seedG: 1.7, crate: 22, mrg: 0.25 },
+    inc: { beds: [2, 3, 4, 5, 6, 7, 8, 9, 10], k: 300, g: 1.15 },
+    ladder: { 6: 0, 7: 0.00479, 8: 0.0159, 9: 0.0529, 10: 0.194 },
     tray: { x: 180, y: 466, at: [180, 412], dir: [0, -1], every: 0.9, pump: 3 },
     poly: [[14, 466], [14, 190], [19.7, 146.6], [36.3, 106], [62.6, 71.2], [97, 44.6], [137.1, 27.8], [180, 22], [222.9, 27.8],
            [263, 44.6], [297.4, 71.2], [323.7, 106], [340.3, 146.6], [346, 190], [346, 466]],
@@ -680,11 +718,11 @@ const FIELDS = [
             [[30.6, 226], [30.6, 430]]] },
   // поле 4 — соты: вытянутый шестиугольник; новинка «Пчёлы»: bees.at — уровни «Дохода», с которыми прилетает пчела (1 — на старте),
   // hive — улей на ограде (откуда вылетает), dir — куда
-  { n: 4, name: 'Пасека', fence: 'honey', buy: 8, ceil: 13, cap: 8, capMax: 28, shopD: 4, goal: 3140000000, seeds: 45, rain: 300, mech: 'bees',
-    aim: { t: 300, veg: 16.5, hps: 35, all: 50 },
-    price: { seed: 30, seedG: 1.35, crate: 22, mrg: 0.3 },
-    inc: { beds: [2, 3, 5, 7, 10, 13, 16, 20, 24], k: 15, g: 1.05 },
-    ladder: { 9: 0, 10: 0.00893, 11: 0.0446, 12: 0.121, 13: 0.254 },
+  { n: 4, name: 'Пасека', fence: 'honey', buy: 8, ceil: 13, cap: 14, capMax: 28, shopD: 4, goal: 1040000000, seeds: 45, rain: 300, mech: 'bees',
+    aim: { t: 300, veg: 16.5, hps: 28, all: 40 },
+    price: { seed: 15, seedG: 1.65, crate: 22, mrg: 0.3 },
+    inc: { beds: [2, 3, 4, 5, 6, 7, 8, 9, 10], k: 300, g: 1.13 },
+    ladder: { 9: 0, 10: 0.00206, 11: 0.0128, 12: 0.0617, 13: 0.197 },
     bees: { at: [1, 2, 4, 6, 8, 10, 13, 16, 19, 22, 26, 30], hive: [180, 46], dir: [0, 1] },
     tray: { x: 180, y: 466, at: [180, 412], dir: [0, -1], every: 0.9, pump: 3 },
     poly: [[180, 22], [346, 118], [346, 370], [180, 466], [14, 370], [14, 118]],
@@ -692,11 +730,11 @@ const FIELDS = [
     slots: [[[118, 262], [242, 262]], [[55, 112.2], [154.6, 54.6]], [[205.4, 54.6], [305, 112.2]], [[29.5, 339.8], [29.5, 148.2]], [[330.5, 148.2], [330.5, 339.8]],
             [[154.6, 433.4], [58.3, 377.7]], [[301.7, 377.7], [205.4, 433.4]], [[128, 160], [232, 160]], [[137.4, 355.9], [74.3, 319.4]], [[285.7, 319.4], [222.6, 355.9]]] },
   // поле 5 — бахча: овал из 18 отрезков (центр 180, 246; полуоси 166 × 200); новинка «Арбузный взрыв» (s.pips)
-  { n: 5, name: 'Бахча', fence: 'stone', buy: 11, ceil: 16, cap: 8, capMax: 28, shopD: 4, goal: 33200000000, seeds: 70, rain: 350, mech: 'burst',
-    aim: { t: 360, veg: 17, hps: 35, all: 50 },
-    price: { seed: 30, seedG: 1.35, crate: 11, mrg: 0.15 },
-    inc: { beds: [2, 3, 5, 7, 10, 13, 16, 20, 24], k: 12, g: 1.05 },
-    ladder: { 12: 0, 13: 0.0082, 14: 0.0473, 15: 0.125, 16: 0.251 },
+  { n: 5, name: 'Бахча', fence: 'stone', buy: 11, ceil: 16, cap: 16, capMax: 30, shopD: 4, goal: 9830000000, seeds: 70, rain: 350, mech: 'burst',
+    aim: { t: 360, veg: 17, hps: 28, all: 40 },
+    price: { seed: 20, seedG: 1.6, crate: 11, mrg: 0.13 },
+    inc: { beds: [2, 3, 4, 5, 6, 7, 8, 9, 10], k: 200, g: 1.13 },
+    ladder: { 12: 0, 13: 0.00145, 14: 0.0146, 15: 0.0826, 16: 0.21 },
     tray: { x: 180, y: 446, at: [180, 398], dir: [0, -1], every: 0.9, pump: 3 },
     poly: [[180, 46], [236.8, 58.1], [286.7, 92.8], [323.8, 146], [343.5, 211.3], [343.5, 280.7], [323.8, 346], [286.7, 399.2], [236.8, 433.9],
            [180, 446], [123.2, 433.9], [73.3, 399.2], [36.2, 346], [16.5, 280.7], [16.5, 211.3], [36.2, 146], [73.3, 92.8], [123.2, 58.1]],
@@ -1651,6 +1689,7 @@ function runField(fi, barn, o){
     s.ev.length = 0;
     if (ms.veg4 === undefined && s.veg.length >= 4) ms.veg4 = s.t;
     if (ms.beds40 === undefined && s.t >= 40) ms.beds40 = s.beds.length;
+    if (ms.tight1 === undefined && s.tightAt) ms.tight1 = s.tightAt;          // Т: первое «тесно» (первая минута поля 1: 4–7-я секунда)
     if (isReady(s)) break;
     live.looks++; if (isFull(s)) live.fullLooks++;
     sample();
@@ -1687,6 +1726,7 @@ function runField(fi, barn, o){
   live.mergePM = mAll / Math.max(1e-9, s.t) * 60;                       // слияний в минуту (все, кроме Трактора; ящик урожая — тоже)
   const medA = (a) => { a = a.slice().sort((x, y) => x - y); return a.length ? a[a.length >> 1] : undefined; };
   live.cycle = medA(live.sqT.slice(1).map((t, i) => t - live.sqT[i])); live.sqDurMed = medA(live.sqDur); live.sqMax = live.sqDur.length ? Math.max(...live.sqDur) : 0;
+  live.sq60 = s.t >= 60 ? live.sqT.filter(t => t < 60).length : undefined;
   live.sqMerges = medA(live.sqM); delete live.sqT; delete live.sqDur; delete live.sqM;
   { const L = live.vegLog, q = (i) => { const a = L.slice(Math.floor(L.length * i / 4), Math.floor(L.length * (i + 1) / 4)); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0; };
     live.vegQ = [q(0), q(1), q(2), q(3)]; live.vegMid = (live.vegQ[1] + live.vegQ[2]) / 2; delete live.vegLog; }
@@ -1694,6 +1734,9 @@ function runField(fi, barn, o){
     live.hpsMid = mid(live.hitLog); live.allMid = mid(live.allLog); delete live.hitLog; delete live.allLog; }   // ударов в секунду в середине поля (2-я и 3-я четверти)
   live.beesMid = live.beeLog.length ? live.beeLog[live.beeLog.length >> 1] : 0; live.bees = s.bees.length; delete live.beeLog;
   live.fullFrac = live.looks ? live.fullLooks / live.looks : 0;
+  // Т: платных покупок («Рассада» + «Доход») в минуту; первая минута — сжатий и новых овощей (ступеней выше стартовой лавки) за 60 с
+  live.buyPM = (live.seeds + live.incs) / Math.max(1e-9, s.t) * 60; live.incPM = live.incs / Math.max(1e-9, s.t) * 60;
+  live.new60 = s.t >= 60 ? Object.keys(s.tierAt).map(Number).filter(n => n > F.buy && s.tierAt[n] > 0 && s.tierAt[n] < 60).length : undefined;
   live.affFrac = live.affLooks ? live.aff / live.affLooks : 1;
   live.shopFrac = live.shopLooks ? (live.shopAff || 0) / live.shopLooks : 1;
   live.payFrac = s.earned ? s.stats.pay / s.earned : 0;
@@ -1828,7 +1871,7 @@ function runSeason(o){
 // Эффекты, звук, вибрация и тосты отсюда не вызываются: всё уходит событиями в Bus (контракт — src/README.md).
 // ---------------------------------------------------------------------------
 const NAME = 'prig-ogorod-claude';
-const VERSION = '0.6.0';
+const VERSION = '0.6.1';
 const APP = {            // числа оболочки (свои числа есть у Fx.C, Sfx.C, Ui.C)
   HARVEST_MS: 3500,      // сбор урожая — не дольше (хук и drive проматывают на это число); пакет «Поток»: 2.5–3.5 с
   HARV_MIN_MS: 2500,     // …и не короче: овощи по одному, счёт докручивается, шкала лопается
@@ -1882,6 +1925,7 @@ const G = {
   save: Object.assign(fresh(), loadSave()),
   timeScale: 1, paused: false, acc: 0, lastT: performance.now(),
   freezeUntil: 0, freezeScale: 0, // хит-стоп App.freeze(ms)
+  hold: {},           // v0.6.1: пауза игрового времени App.pause(on, why) — обучение затемнением, попап новинки; причина → true
   drag: null,         // { id, pid, x, y, sx, sy, moved, target }
   mode: null,         // v0.6: режима «Выбери место» нет; поле оставлено пустым — его читают draw.js и audio.js (v0.5)
   sheet: -1,          // v0.6: шторки грядки нет; то же
@@ -1968,7 +2012,7 @@ const Render = {
 function startField(fi, why){
   fi = Math.max(0, Math.min(FIELDS.length - 1, fi));
   G.s = newState(fi, G.save.barn, 1000 + fi * 7919 + (G.save.round - 1) * 131);
-  Vis.reset(); G.drag = null; G.mode = null; G.sheet = -1; G.harv = null;
+  Vis.reset(); G.drag = null; G.mode = null; G.sheet = -1; G.harv = null; G.hold = {};   // пауза прошлого поля не переезжает
   G.acc = 0; G.lastT = performance.now(); G.fieldStartReal = performance.now(); G.botNext = 0; G.botMem = null;
   G.save.maxField = Math.max(G.save.maxField, fi);
   for (let n = 1; n <= G.s.maxTier; n++) G.save.seen[n] = 1;   // овощ лавки на старте — не «новый»
@@ -2147,7 +2191,7 @@ let perfLast = 0;
 function stepPhysics(now){
   const s = G.s;
   if (!s || G.paused || G.harv || s.harvested) return;
-  const ts = now < G.freezeUntil ? G.freezeScale * G.timeScale : G.timeScale;   // хит-стоп — через timeScale (§4)
+  const ts = holdOn() ? 0 : now < G.freezeUntil ? G.freezeScale * G.timeScale : G.timeScale;   // хит-стоп и пауза — через timeScale (§4)
   G.acc += Math.min(10, (now - G.lastT) / 1000) * ts;
   let n = 0;
   while (G.acc >= CFG.STEP && n < CFG.MAX_SUBSTEPS){ step(s, CFG.STEP); G.acc -= CFG.STEP; n++; }
@@ -2155,6 +2199,9 @@ function stepPhysics(now){
   if (G.autobot && s.t >= G.botNext){ G.botNext = s.t + CFG.BOT_LOOK; if (autoLook(s) === 'ready' && G.screen === 'game') beginHarvest(); }
   drainEvents();
 }
+// Пауза игрового времени (v0.6.1): пока есть хоть одна причина в G.hold, время ядра стоит (множитель 0 к timeScale);
+// кадр, эффекты, музыка и интерфейс живут. Причины: 'tutor' (обучение затемнением), 'mech' (попап новинки поля).
+function holdOn(){ for (const k in G.hold) if (G.hold[k]) return true; return false; }
 // Автобот игры — нетерпеливый ядра (botLook): жмёт всё, что горит, тесно — «Слить» («Сжатие»).
 function autoLook(s){ G.botMem = G.botMem || { buyAt: 0, flickAt: 0 }; return botLook(s, 'impatient', G.fxr, G.botMem); }
 function frameOut(now){ Bus.emit({ k: 'frame', now, s: G.s }, { now, batch: 0, s: G.s }); Render.draw(now); }
@@ -2180,6 +2227,14 @@ const App = {
   startField, beginHarvest, finishHarvest, drainEvents, refresh, layout, save, fresh,
   // Хит-стоп: на ms мс время ядра идёт с множителем k (0 — стоп). Через timeScale, как требует PROTO-BASE §4.
   freeze(ms, k){ const now = performance.now(); G.freezeUntil = Math.max(G.freezeUntil, now + ms); G.freezeScale = k || 0; },
+  // Пауза игрового времени по причине why (несколько причин складываются): on — встать, false — снять свою. → стоит ли время.
+  pause(on, why){
+    why = why || 'ui'; const was = holdOn();
+    if (on) G.hold[why] = true; else delete G.hold[why];
+    const is = holdOn(); if (is !== was){ log('event', is ? 'hold' : 'unhold', why); Bus.emit({ k: 'hold', on: is, why }); }
+    return is;
+  },
+  paused: holdOn,
   // Перевод точек: экран (виртуальные единицы W×H, без камеры) ↔ поле (юниты ядра).
   toField(x, y){ const L = layout(); return { x: (x - L.ox) / L.fs, y: (y - L.oy) / L.fs }; },
   toScreen(x, y){ const L = layout(); return { x: L.ox + x * L.fs, y: L.oy + y * L.fs }; },
@@ -2223,7 +2278,8 @@ window.PRIG_OGOROD_CLAUDE = {
     tight: isTight(s), sq: { on: s.sq.on, waves: s.sq.waves, merges: s.sq.merges, n: s.stats.squeezes, max: +s.stats.sqMax.toFixed(2) },
     mech: (() => { const m = mechInfo(s), st = s.stats; return { key: m.key, name: m.name, events: st.mechN, pay: Math.round(st.mechPay), frac: s.earned ? +(st.mechPay / s.earned).toFixed(3) : 0,
       bumps: st.bumps, sun: s.sun.bi, suns: st.suns, bees: s.bees.length, beeHits: st.beeHits, blooms: st.blooms, pips: s.pips.length, bursts: st.bursts, pipHits: st.pipHits }; })(),
-    rain: s.rain.charge, rainNeed: rainNeed(s), raining: raining(s), hot: s.veg.filter(v => v.hotUntil > s.t).length, chains: s.stats.chains, maxLink: s.stats.maxLink } : { screen: G.screen }; },
+    rain: s.rain.charge, rainNeed: rainNeed(s), raining: raining(s), hot: s.veg.filter(v => v.hotUntil > s.t).length, chains: s.stats.chains, maxLink: s.stats.maxLink,
+    hold: Object.keys(G.hold).join(',') } : { screen: G.screen }; },
   play(n){ startField((n || 1) - 1, 'hook'); return this.state(); },
   field(n){ return this.play(n); },
   seed(){ Ui.onSeed(); return this.state(); },                     // табличка «Рассада»
@@ -2547,7 +2603,9 @@ const Draw = (() => {
     HAY_K: 2.6, HAY_UP: 0.28,   // стог: длинная сторона спрайта × радиус стога, подъём центра (доля радиуса) — «стоит в поле»
     HIVE_SIZE: 40,              // улей на ограде «Пасеки», юниты (длинная сторона)
     BEE_LEN: 19, BEE_SWAY: 2.2, BEE_SWAY_MS: 380, BEE_FLAP_MS: 45, BEE_TRAIL: 3,   // пчела: длина, покачивание (только вид), крылья, пунктир
-    PIP_LEN: 13.5, PIP_FADE: 0.8, PIP_GHOSTS: 3,                          // семечко: длина, угасание в конце жизни (с), призраки следа
+    PIP_W: 0.6, PIP_L: 1.08, PIP_FADE: 0.8,   // v0.6.1 семечко — плоская капля: полуширина и длина (доли радиуса ядра), угасание в конце жизни (с)
+    PIP_JUICE: 3, PIP_JUICE_GAP: 3.4,         // …след — брызги сока: капель, шаг (юниты)
+    SCENE_W: 170,                             // v0.6.1 сценка новинки (попап «Новое на поле»): ширина в юнитах поля
     BLOOM_R: 3.4, BLOOM_LIFT: 12,                                        // цветочки опылённой грядки: радиус, высота над коробом
     BEND_W: 40,           // полуширина прогиба доски вокруг точки удара, юниты
     BEND_FALLBACK: 3,     // запасной прогиб наружу (если fx не пишет bend), юниты
@@ -3402,19 +3460,75 @@ const Draw = (() => {
       c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(-R * 0.12, -R * 0.14, R * 0.12, 0, TAU); c.fill();
     }); FLOWER.ppu = PPU; return FLOWER;
   }
+  // Стог: спрайт с тенью; sx, sy, a — сквош вдоль угла a (fx). Им же рисует сценка новинки.
+  function drawHay(c, x, y, r, sx, sy, a, ppu){
+    blob(c, x + 3, y + r * 0.55, r * 1.05, r * 0.45, 0.34);
+    c.save(); c.translate(x, y + r * 0.5);
+    if (sx !== 1 || sy !== 1){ c.rotate(a); c.scale(sx, sy); c.rotate(-a); }
+    if (!drawSprite(c, 'hay', 0, -r * (0.5 + C.HAY_UP), r * C.HAY_K / 2, 0, ppu)){
+      c.beginPath(); c.arc(0, -r * 0.5, r, 0, TAU); c.fillStyle = MV.HAY; c.fill(); c.lineWidth = 2.2; c.strokeStyle = MV.INK; c.stroke();
+      c.strokeStyle = MV.HAY_DARK; c.lineWidth = 1.4; for (let k = -2; k <= 2; k++){ c.beginPath(); c.moveTo(-r * 0.7, -r * 0.5 + k * r * 0.3); c.quadraticCurveTo(0, -r * 0.5 + k * r * 0.3 - 4, r * 0.7, -r * 0.5 + k * r * 0.3); c.stroke(); }
+    }
+    c.restore();
+  }
+  // Пчела { id, x, y, dx, dy, r } (тело ядра): спрайт, крылья мерцают, пунктир, покачивание (только вид); t0 — вылет (выскакивает).
+  function drawBee(c, b, now, t0, ppu){
+    const bl = Math.max(4, C.BEE_LEN), haveBee = !!Art.meta('bee') && Art.on();
+    const ph = now / C.BEE_SWAY_MS * TAU + b.id * 1.7, px = -b.dy, py = b.dx, o = C.BEE_SWAY * Math.sin(ph);
+    const kin = t0 ? Math.min(1, (now - t0) / 220) : 1, k = kin < 1 ? 0.4 + 0.75 * Math.sin(kin * Math.PI * 0.6) : 1;
+    const x = b.x + px * o, y = b.y + py * o - 2;
+    c.fillStyle = 'rgba(255,255,255,.75)';                           // пунктирный след
+    for (let j = 1; j <= C.BEE_TRAIL; j++){ const oj = C.BEE_SWAY * Math.sin(ph - j * 0.7), tx = b.x - b.dx * (6 + j * 4.5) + px * oj, ty = b.y - b.dy * (6 + j * 4.5) + py * oj - 2; c.globalAlpha = 0.7 - j * 0.18; c.beginPath(); c.arc(tx, ty, 1.3 - j * 0.2, 0, TAU); c.fill(); }
+    c.globalAlpha = 1;
+    blob(c, b.x + 2, b.y + 7, 4.5, 1.8, 0.2);
+    if (haveBee){
+      c.save(); c.translate(x, y); if (b.dx < 0) c.scale(-1, 1); c.rotate(Math.max(-0.4, Math.min(0.4, b.dy * 0.35)) * (b.dx < 0 ? -1 : 1));
+      drawSprite(c, 'bee', 0, 0, bl / 2 * k, 0, ppu);
+      const w = 0.35 + 0.55 * Math.abs(Math.sin(now / C.BEE_FLAP_MS + b.id));   // мерцание крыльев поверх нарисованных
+      c.globalAlpha = w * 0.85; c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(-bl * 0.12 * k, -bl * 0.3 * k, bl * 0.17 * k, bl * 0.11 * k * (0.6 + w * 0.6), -0.5, 0, TAU); c.fill(); c.globalAlpha = 1;
+      c.restore();
+    } else {
+      const w = 0.6 + 0.4 * Math.abs(Math.sin(now / C.BEE_FLAP_MS));
+      c.fillStyle = MV.BEE_WING; c.beginPath(); c.ellipse(x - 3, y - b.r, 3.2, 2 * w + 1, -0.5, 0, TAU); c.ellipse(x + 3, y - b.r, 3.2, 2 * w + 1, 0.5, 0, TAU); c.fill();
+      c.beginPath(); c.arc(x, y, b.r * k, 0, TAU); c.fillStyle = MV.BEE; c.fill(); c.lineWidth = 1.4; c.strokeStyle = MV.INK; c.stroke();
+    }
+  }
+  // v0.6.1: семечко по лопнувшему овощу (ступень пишет fx: Vis.mech.pipT[id] на событии burst): семечко, его край, сок (след
+  // брызгами), мякоть (брызги взрыва, три тона), корка (край долек, кайма поля), полоски корки. Светлые — кабачок, капуста, дыня,
+  // тыква; жёлтые — кукуруза, подсолнух; чёрные с красным соком — только арбуз. Читают draw (семечко) и fx (взрыв, дольки, кайма).
+  const PIP_LOOK = {
+    9:  { seed: '#fff0b8', edge: '#7a5a0c', juice: '#ffd23a', pulp: ['#ffe680', '#ffd23a', '#fff2b0'], rind: '#d99a0c', stripe: '#ffe680' },   // перец
+    10: { seed: '#f4e7c6', edge: '#5e4c2a', juice: '#c9a8f0', pulp: ['#f3ecd8', '#e6dcc0', '#d8c9a5'], rind: '#6b3fa0', stripe: '#9a72cc' },   // баклажан
+    11: { seed: '#f6eecb', edge: '#5e5628', juice: '#a8d86a', pulp: ['#eef6cf', '#dbeeb0', '#c9e596'], rind: '#5f9a30', stripe: '#9acb4d' },   // кабачок
+    12: { seed: '#f3ecd2', edge: '#4f5c2c', juice: '#96d872', pulp: ['#e8f7d4', '#cdeeb0', '#b5e28f'], rind: '#4f9a40', stripe: '#a7dc8a' },   // капуста
+    13: { seed: '#ffd23a', edge: '#7a5404', juice: '#ffe066', pulp: ['#ffe36a', '#ffd23a', '#fff3b8'], rind: '#7cb342', stripe: '#b5dd72' },   // кукуруза
+    14: { seed: '#f9c21e', edge: '#6e4a06', juice: '#ffd84a', pulp: ['#ffd84a', '#ffbf2e', '#fff0a6'], rind: '#7a5230', stripe: '#c8913f' },   // подсолнух
+    15: { seed: '#f8eac0', edge: '#6e5420', juice: '#ffc94d', pulp: ['#ffe39a', '#ffd27a', '#fff0c8'], rind: '#c9a43a', stripe: '#f2d27a' },   // дыня
+    16: { seed: '#2a1e18', edge: '#0e0907', juice: '#ff4d5e', pulp: ['#ff4d5e', '#ff7a85', '#e8273f'], rind: '#2f7a32', stripe: '#6cc04f', dark: true },   // арбуз
+    17: { seed: '#f6e6bc', edge: '#6e4a1c', juice: '#ff9a2e', pulp: ['#ff9a2e', '#ffb04d', '#f08a1c'], rind: '#c8651a', stripe: '#ffb04d' },   // тыква
+    18: { seed: '#fff1a8', edge: '#7a5404', juice: '#ffd23a', pulp: ['#ffd84a', '#ffe680', '#f5c400'], rind: '#c99a12', stripe: '#ffe680' },   // золотая тыква
+  };
+  const pipLook = (tier) => PIP_LOOK[tier] || PIP_LOOK[tier > 16 ? 17 : 11];
+  // Семечко: плоская капля (круглый нос — по курсу, острый хвост — назад), белый блик, без контура-мордочки; за ним — короткие
+  // брызги сока (каждая капля чуть вбок, у каждого семечка свой разброс). a — прозрачность, k — масштаб (выскакивает).
+  function drawPip(c, x, y, dx, dy, r, L, a, k, id, now){
+    c.fillStyle = L.juice;
+    for (let j = 1; j <= C.PIP_JUICE; j++){
+      const side = Math.sin(id * 1.7 + j * 2.3 + now / 95) * 0.8 * j, d = r * 0.7 + j * C.PIP_JUICE_GAP;
+      c.globalAlpha = a * (0.8 - j * 0.2); c.beginPath(); c.arc(x - dx * d - dy * side, y - dy * d + dx * side, r * (0.42 - j * 0.08), 0, TAU); c.fill();
+    }
+    const w = r * C.PIP_W * k, l = r * C.PIP_L * k;
+    const ang = Math.atan2(dy, dx);
+    c.globalAlpha = a; c.save(); c.translate(x, y); c.rotate(ang);
+    const path = () => { c.beginPath(); c.moveTo(-l * 1.05, 0); c.quadraticCurveTo(-l * 0.25, -w * 1.15, l * 0.3, -w); c.arc(l * 0.3, 0, w, -Math.PI / 2, Math.PI / 2); c.quadraticCurveTo(-l * 0.25, w * 1.15, -l * 1.05, 0); c.closePath(); };
+    c.save(); c.rotate(-ang); c.translate(0.6, 1.4); c.rotate(ang); path(); c.fillStyle = 'rgba(43,33,64,.3)'; c.fill(); c.restore();   // тень: светлое семечко не теряется на песке
+    path(); c.fillStyle = L.seed; c.fill(); c.lineWidth = Math.max(0.6, r * 0.2); c.strokeStyle = L.edge; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,' + (L.dark ? 0.85 : 0.95) + ')'; c.beginPath(); c.ellipse(l * 0.32, -w * 0.38, w * 0.42, w * 0.24, 0, 0, TAU); c.fill();
+    c.restore(); c.globalAlpha = 1;
+  }
   function mechGround(c, now, s){
     const F = FIELDS[s.fi], VM = VMs();
-    if (F.bumpers) F.bumpers.forEach((B, i) => {                     // стог: спрайт с тенью, сквош по удару (fx: Vis.mech.hay[i])
-      const H0 = VM && VM.hay[i], sx = H0 ? H0.sx : 1, sy = H0 ? H0.sy : 1, a = H0 ? H0.a : 0, r = B[2];
-      blob(c, B[0] + 3, B[1] + r * 0.55, r * 1.05, r * 0.45, 0.34);
-      c.save(); c.translate(B[0], B[1] + r * 0.5);
-      if (sx !== 1 || sy !== 1){ c.rotate(a); c.scale(sx, sy); c.rotate(-a); }
-      if (!drawSprite(c, 'hay', 0, -r * (0.5 + C.HAY_UP), r * C.HAY_K / 2)){
-        c.beginPath(); c.arc(0, -r * 0.5, r, 0, TAU); c.fillStyle = MV.HAY; c.fill(); c.lineWidth = 2.2; c.strokeStyle = MV.INK; c.stroke();
-        c.strokeStyle = MV.HAY_DARK; c.lineWidth = 1.4; for (let k = -2; k <= 2; k++){ c.beginPath(); c.moveTo(-r * 0.7, -r * 0.5 + k * r * 0.3); c.quadraticCurveTo(0, -r * 0.5 + k * r * 0.3 - 4, r * 0.7, -r * 0.5 + k * r * 0.3); c.stroke(); }
-      }
-      c.restore();
-    });
+    if (F.bumpers) F.bumpers.forEach((B, i) => { const H0 = VM && VM.hay[i]; drawHay(c, B[0], B[1], B[2], H0 ? H0.sx : 1, H0 ? H0.sy : 1, H0 ? H0.a : 0); });   // сквош по удару — fx: Vis.mech.hay[i]
     for (let i = 0; i < s.beds.length; i++){                           // опылённая грядка: цветочки на ростках по числу оставшихся ударов
       const b = s.beds[i]; if (!(b.bloom > 0)) continue;
       const g = bedSeg(s, b), Fl = flowerSprite(), t0 = VM && VM.bloomT[i] || 0, pu = Math.min(1, (now - t0) / 300), pk = t0 ? (pu < 1 ? Math.sin(pu * Math.PI * 0.75) / Math.sin(Math.PI * 0.75) * (1 + 0.25 * (1 - pu)) : 1) : 1;
@@ -3431,39 +3545,150 @@ const Draw = (() => {
     }
   }
   function mechAir(c, now, s){
-    const VM = VMs(), bl = Math.max(4, C.BEE_LEN), haveBee = !!Art.meta('bee') && Art.on();
-    for (const b of s.bees){                                           // пчела: спрайт, крылья мерцают, пунктир, покачивание (только вид)
-      const ph = now / C.BEE_SWAY_MS * TAU + b.id * 1.7, px = -b.dy, py = b.dx, o = C.BEE_SWAY * Math.sin(ph);
-      const t0 = VM && VM.bee[b.id], kin = t0 ? Math.min(1, (now - t0) / 220) : 1, k = kin < 1 ? 0.4 + 0.75 * Math.sin(kin * Math.PI * 0.6) : 1;
-      const x = b.x + px * o, y = b.y + py * o - 2;
-      c.fillStyle = 'rgba(255,255,255,.75)';                           // пунктирный след
-      for (let j = 1; j <= C.BEE_TRAIL; j++){ const oj = C.BEE_SWAY * Math.sin(ph - j * 0.7), tx = b.x - b.dx * (6 + j * 4.5) + px * oj, ty = b.y - b.dy * (6 + j * 4.5) + py * oj - 2; c.globalAlpha = 0.7 - j * 0.18; c.beginPath(); c.arc(tx, ty, 1.3 - j * 0.2, 0, TAU); c.fill(); }
-      c.globalAlpha = 1;
-      blob(c, b.x + 2, b.y + 7, 4.5, 1.8, 0.2);
-      if (haveBee){
-        c.save(); c.translate(x, y); if (b.dx < 0) c.scale(-1, 1); c.rotate(Math.max(-0.4, Math.min(0.4, b.dy * 0.35)) * (b.dx < 0 ? -1 : 1));
-        drawSprite(c, 'bee', 0, 0, bl / 2 * k, 0);
-        const w = 0.35 + 0.55 * Math.abs(Math.sin(now / C.BEE_FLAP_MS + b.id));   // мерцание крыльев поверх нарисованных
-        c.globalAlpha = w * 0.85; c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(-bl * 0.12 * k, -bl * 0.3 * k, bl * 0.17 * k, bl * 0.11 * k * (0.6 + w * 0.6), -0.5, 0, TAU); c.fill(); c.globalAlpha = 1;
-        c.restore();
-      } else {
-        const w = 0.6 + 0.4 * Math.abs(Math.sin(now / C.BEE_FLAP_MS));
-        c.fillStyle = MV.BEE_WING; c.beginPath(); c.ellipse(x - 3, y - b.r, 3.2, 2 * w + 1, -0.5, 0, TAU); c.ellipse(x + 3, y - b.r, 3.2, 2 * w + 1, 0.5, 0, TAU); c.fill();
-        c.beginPath(); c.arc(x, y, b.r * k, 0, TAU); c.fillStyle = MV.BEE; c.fill(); c.lineWidth = 1.4; c.strokeStyle = MV.INK; c.stroke();
+    const VM = VMs();
+    for (const b of s.bees) drawBee(c, b, now, VM && VM.bee[b.id], PPU);
+    const def = pipLook(FIELDS[s.fi].ceil), tag = VM && VM.pipT;
+    for (const p of s.pips){                                           // семечко цвета лопнувшего овоща, к концу жизни тает
+      const left = p.until - s.t, age = CFG.PIP_SEC - left, a = left < C.PIP_FADE ? Math.max(0.1, left / C.PIP_FADE) : 1;
+      const k = (age < 0.18 ? 0.7 + 0.5 * Math.sin(Math.min(1, age / 0.18) * Math.PI * 0.7) : 1) * (0.8 + 0.2 * a);
+      drawPip(c, p.x, p.y, p.dx, p.dy, p.r, tag && tag[p.id] ? pipLook(tag[p.id]) : def, a, k, p.id, now);
+    }
+  }
+  // ======================= v0.6.1: живая сценка новинки (попап «Новое на поле», ui.js) =======================
+  // Draw.scene(ctx, key, ms, w, h): зацикленная миниатюра новинки тем же кодом рисования, что в игре (грядка, ростки, стог, пчела,
+  // цветочки, семечко, овощи, монеты). ctx — в CSS px холста w×h; внутри — юниты поля (SCENE_W юнитов на ширину). ms — с открытия.
+  const SC = {
+    bumper: { P: 2800, tier: 5 }, sun: { P: 3000, tier: 8 }, bees: { P: 3300, tier: 11 }, burst: { P: 2900, tier: 16 },
+  };
+  const ease = (u) => 1 - (1 - u) * (1 - u);
+  const clamp01 = (u) => Math.max(0, Math.min(1, u));
+  // Надпись «×7» с чернильным контуром: выскакивает (u 0…1 — жизнь), всплывает и гаснет.
+  function sceneText(c, txt, x, y, size, col, u){
+    if (u <= 0 || u >= 1) return;
+    const k = u < 0.18 ? 0.4 + 0.95 * (u / 0.18) : u < 0.32 ? 1.35 - 0.35 * ((u - 0.18) / 0.14) : 1, a = u > 0.8 ? (1 - u) / 0.2 : 1;
+    c.save(); c.globalAlpha = a; c.translate(x, y - u * 8); c.scale(k, k);
+    c.font = font(size); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.lineWidth = size * 0.3; c.strokeStyle = COL.ink; c.strokeText(txt, 0, 0); c.fillStyle = col; c.fillText(txt, 0, 0);
+    c.restore();
+  }
+  // Монета выскакивает из точки удара дугой вверх и тает (u 0…1).
+  function sceneCoin(c, x, y, u, side, ppu){
+    if (u <= 0 || u >= 1) return;
+    c.save(); c.globalAlpha = u > 0.7 ? (1 - u) / 0.3 : 1;
+    drawCoinIcon(c, x + side * 14 * u, y - 26 * Math.sin(Math.min(1, u * 1.4) * Math.PI * 0.6) - 6 * u, 5.5, u * 9, ppu); c.restore();
+  }
+  function sceneVeg(c, tier, x, y, r, rot, ppu, a){
+    if (a <= 0) return;
+    c.save(); c.globalAlpha = a; blob(c, x + 3, y + r * 0.75, r * 0.9, r * 0.35, 0.25); c.translate(x, y); if (rot) c.rotate(rot); vegAt(c, tier, r, ppu); c.restore();
+  }
+  // Грядка сценки: короб и ростки (тот же bedBox / drawSprouts), вспышка от удара hitT (мс сценки), цветочки bloom (0…3, pop 0…1).
+  function sceneBed(c, g, t, hitT, bloom, bloomU, ppu){
+    bedBox(c, g, null, false);
+    const vb = { flash: hitT !== undefined && t >= hitT ? hitT : -1e9 }, n = Math.max(2, Math.floor((Math.hypot(g[1][0] - g[0][0], g[1][1] - g[0][1]) - 4) / C.SPROUT_STEP));
+    drawSprouts(c, g, null, false, vb, t, 0);
+    if (vb.flash > -1e9){ const u = (t - hitT) / 260; if (u < 1){ quadPath(c, bedQuad(g, CFG.BED_HALF + C.BED_PAD, C.BED_END), C.BED_H); c.fillStyle = '#fff6c8'; c.globalAlpha = 0.45 * (1 - u); c.fill(); c.globalAlpha = 1; } }
+    if (bloom > 0){
+      const Fl = flowerSprite(), pk = bloomU < 1 ? Math.sin(bloomU * Math.PI * 0.75) / Math.sin(Math.PI * 0.75) * (1 + 0.25 * (1 - bloomU)) : 1;
+      for (let k = 0; k < bloom; k++){
+        const u = (k + 1) / (bloom + 1), x = g[0][0] + (g[1][0] - g[0][0]) * u, y = g[0][1] + (g[1][1] - g[0][1]) * u - C.BED_H - C.BLOOM_LIFT + Math.sin(t / 420 + k * 1.7) * 0.8;
+        c.save(); c.translate(x, y); c.scale(pk * 1.25, pk * 1.25); c.drawImage(Fl.cv, Fl.x0, Fl.y0, Fl.w, Fl.h); c.restore();
       }
     }
-    const havePip = !!Art.meta('pip') && Art.on(), pl = C.PIP_LEN;
-    for (const p of s.pips){                                           // семечко: блестящее, со следом, к концу жизни тает
-      const left = p.until - s.t, age = CFG.PIP_SEC - left, a = left < C.PIP_FADE ? Math.max(0.1, left / C.PIP_FADE) : 1;
-      const k = (age < 0.18 ? 0.7 + 0.5 * Math.sin(Math.min(1, age / 0.18) * Math.PI * 0.7) : 1) * (0.75 + 0.25 * a), ang = Math.atan2(p.dy, p.dx) + Math.PI / 2;
-      for (let j = C.PIP_GHOSTS; j >= 1; j--){ c.globalAlpha = a * (0.32 - j * 0.08); c.fillStyle = j > 1 ? '#7a1c28' : '#3a2a1e'; c.beginPath(); c.ellipse(p.x - p.dx * j * 4.2, p.y - p.dy * j * 4.2, p.r * (0.7 - j * 0.12), p.r * (0.95 - j * 0.15), ang, 0, TAU); c.fill(); }
-      c.globalAlpha = a;
-      if (havePip) drawSprite(c, 'pip', p.x, p.y, pl / 2 * k, ang);
-      else { c.beginPath(); c.ellipse(p.x, p.y, p.r * 0.8, p.r * 1.15, ang, 0, TAU); c.fillStyle = MV.PIP; c.fill(); c.beginPath(); c.arc(p.x - p.r * 0.25, p.y - p.r * 0.35, p.r * 0.3, 0, TAU); c.fillStyle = MV.PIP_HI; c.fill(); }
-      const sh = Math.sin(now / 110 + p.id * 2.3);                      // блеск: искорка вспыхивает
-      if (sh > 0.55){ const q = (sh - 0.55) / 0.45 * a, sx = p.x - p.r * 0.35, sy = p.y - p.r * 0.55; c.globalAlpha = q; c.strokeStyle = '#fff'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(sx - 3, sy); c.lineTo(sx + 3, sy); c.moveTo(sx, sy - 3); c.lineTo(sx, sy + 3); c.stroke(); }
+    return n;
+  }
+  function sceneBg(c, W0, H0){
+    c.fillStyle = COL.grass; c.fillRect(0, 0, W0, H0);
+    c.fillStyle = COL['grass-2']; for (let x = 0; x < W0; x += 34) c.fillRect(x, 0, 17, H0);
+    c.fillStyle = COL.soil; c.beginPath(); c.roundRect(6, H0 * 0.6, W0 - 12, H0 * 0.4 - 6, 14); c.fill();
+    c.strokeStyle = 'rgba(43,33,64,.18)'; c.lineWidth = 1.2; c.stroke();
+  }
+  function drawScene(c, key, ms, w, h){
+    const S = SC[key]; if (!S) return;
+    const k = w / C.SCENE_W, W0 = C.SCENE_W, H0 = h / k, t = ms % S.P, fade = Math.min(clamp01(t / 180), clamp01((S.P - t) / 220));
+    c.save(); c.scale(k, k); c.lineJoin = 'round'; c.lineCap = 'round';
+    const ppu = ctxPpu(c);
+    sceneBg(c, W0, H0);
+    const fmtK = (x) => String(x).replace('.', ',');
+    if (key === 'bumper'){
+      // овощ падает на стог → стог пружинит, солома веером → овощ мчится с соломенным следом → удар о грядку «×2,5»
+      const HX = 50, HY = 66, HR = 19, vr = 11, t1 = 620, t2 = 1180, g = [[108, 104], [158, 104]], hit = [128, 104 - C.BED_H - vr - 2];
+      const hu = (t - t1) / 340, q = hu >= 0 && hu < 1 ? 0.25 * Math.sin(hu * Math.PI * 2.2) * Math.exp(-hu * 3) : 0;
+      sceneBed(c, g, t, t2, 0, 0, ppu);
+      drawHay(c, HX, HY, HR, 1 + q * 0.6, 1 - q, -Math.PI / 2, ppu);
+      const top = [HX - 4, HY - HR * 0.9 - vr];
+      if (hu >= 0 && hu < 1) for (let i = 0; i < 8; i++){   // солома веером
+        const a = -Math.PI / 2 + (i - 3.5) * 0.36, r0 = 8 + 26 * ease(hu), x0 = top[0] + Math.cos(a) * r0, y0 = top[1] + vr + Math.sin(a) * r0;
+        c.globalAlpha = 1 - hu; c.strokeStyle = i % 2 ? MV.HAY : MV.HAY_DARK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + Math.cos(a + 0.4) * 5, y0 + Math.sin(a + 0.4) * 5); c.stroke(); c.globalAlpha = 1;
+      }
+      let x, y, rot = 0;
+      if (t < t1){ const u = t / t1; x = 14 + (top[0] - 14) * u; y = 4 + (top[1] - 4) * u * u; rot = u * 2; }
+      else if (t < t2){
+        const u = (t - t1) / (t2 - t1); x = top[0] + (hit[0] - top[0]) * u; y = top[1] + (hit[1] - top[1]) * u - Math.sin(u * Math.PI) * 26; rot = 2 + u * 6;
+        for (let j = 1; j <= 4; j++){ const uj = Math.max(0, u - j * 0.07), xj = top[0] + (hit[0] - top[0]) * uj, yj = top[1] + (hit[1] - top[1]) * uj - Math.sin(uj * Math.PI) * 26; c.globalAlpha = 0.5 - j * 0.1; c.fillStyle = '#f3cf62'; c.beginPath(); c.arc(xj, yj, vr * (0.85 - j * 0.12), 0, TAU); c.fill(); }
+        c.globalAlpha = 1;
+      } else { const u = (t - t2) / (S.P - t2); x = hit[0] + 14 * u; y = hit[1] - Math.sin(Math.min(1, u * 1.6) * Math.PI) * 18; rot = 8 + u * 2; }
+      sceneVeg(c, S.tier, x, y, vr, rot, ppu, fade);
+      sceneCoin(c, hit[0], hit[1], (t - t2) / 900, 1, ppu);
+      sceneText(c, '×' + fmtK(CFG.BOING_PAY), 132, 58, 22, '#ffe36a', (t - t2) / 1500);
+    } else if (key === 'sun'){
+      // луч зайчика падает на грядку, пятно горит; овощ скачет по ней — каждый удар «×7» и монета
+      const g = [[46, 102], [124, 102]], vr = 11, cx = 85, beam = clamp01((t - 150) / 350);
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.38 * beam;
+      const gr = c.createLinearGradient(150, 0, cx, 100); gr.addColorStop(0, 'rgba(255,246,190,1)'); gr.addColorStop(1, 'rgba(255,214,90,.6)'); c.fillStyle = gr;
+      c.beginPath(); c.moveTo(140, -4); c.lineTo(162, -4); c.lineTo(126, 106); c.lineTo(44, 106); c.closePath(); c.fill(); c.restore();
+      sceneBed(c, g, t, [700, 1700, 2700].filter(x => x <= t).pop(), 0, 0, ppu);
+      c.save(); c.globalAlpha = 0.5 * beam; c.fillStyle = '#ffe680'; c.beginPath(); c.ellipse(cx, 98, 46, 11, 0, 0, TAU); c.fill(); c.restore();
+      c.save(); c.translate(148, 16 + Math.sin(t / 300) * 1.5); c.rotate(t / 2400); if (!drawSprite(c, 'sun', 0, 0, 13, 0, ppu)){ c.fillStyle = COL.gold; c.beginPath(); c.arc(0, 0, 10, 0, TAU); c.fill(); } c.restore();
+      const hits = [700, 1700, 2700], prev = hits.filter(x => x <= t).pop() || -300, next = hits.find(x => x > t) || 3700, u = (t - prev) / (next - prev);
+      const xs = [52, 78, 104, 130], i = hits.indexOf(prev) + 1, x0 = xs[i], x1 = xs[i + 1] || 140, x = x0 + (x1 - x0) * u, y = 102 - C.BED_H - vr - 2 - Math.sin(u * Math.PI) * 34;
+      sceneVeg(c, S.tier, x, y, vr, u * 3, ppu, fade);
+      for (const hT of hits){ const hx = xs[hits.indexOf(hT) + 1]; sceneCoin(c, hx, 90, (t - hT) / 900, hits.indexOf(hT) % 2 ? -1 : 1, ppu); sceneText(c, '×' + fmtK(CFG.SUN_MUL), hx, 62, 24, '#ffd23a', (t - hT) / 950); }
+    } else if (key === 'bees'){
+      // пчела из улья опыляет грядку — цветочки; овощ бьёт по опылённой — «×4», лепестки, монета
+      const g = [[44, 104], [126, 104]], tB = 950, tV = 1900, vr = 12;
+      c.save(); c.translate(20, 30); if (!drawSprite(c, 'hive', 0, -12, 15, 0, ppu)){ c.fillStyle = MV.HIVE; c.fillRect(-11, -22, 22, 16); } c.restore();
+      const bloomU = clamp01((t - tB) / 300);
+      sceneBed(c, g, t, tV, t >= tB ? 3 : 0, bloomU, ppu);
+      let bx, by, dx = 1, dy = 0;
+      if (t < tB){ const u = t / tB; bx = 24 + (84 - 24) * ease(u); by = 30 + (90 - 30) * u + Math.sin(u * 9) * 6; dy = 0.5; }
+      else { const u = (t - tB) / 900; bx = 84 + 80 * u; by = 90 - 80 * u + Math.sin(u * 8) * 4; dy = -0.7; }
+      if (t < tB + 900) drawBee(c, { id: 3, x: bx, y: by, dx, dy, r: 4 }, t, 1, ppu);
+      const pu = (t - tB) / 500;
+      if (pu > 0 && pu < 1) for (let i = 0; i < 6; i++){ const a = i / 6 * TAU, rr = 4 + 14 * ease(pu); c.globalAlpha = 1 - pu; c.fillStyle = '#ffd84a'; c.beginPath(); c.arc(84 + Math.cos(a) * rr, 94 + Math.sin(a) * rr * 0.6, 1.6, 0, TAU); c.fill(); }
       c.globalAlpha = 1;
+      const vy = t < tV ? -16 + (104 - C.BED_H - vr - 2 + 16) * clamp01((t - 1300) / (tV - 1300)) ** 2 : 104 - C.BED_H - vr - 2 - Math.sin(clamp01((t - tV) / 700) * Math.PI) * 22;
+      if (t > 1300) sceneVeg(c, S.tier, 100, vy, vr, (t - 1300) / 400, ppu, fade);
+      const lu = (t - tV) / 700;
+      if (lu > 0 && lu < 1) for (let i = 0; i < 7; i++){ const a = -Math.PI / 2 + (i - 3) * 0.45, rr = 6 + 24 * ease(lu); c.globalAlpha = 1 - lu; c.fillStyle = i % 2 ? '#ffb3da' : MV.BLOOM; c.beginPath(); c.ellipse(100 + Math.cos(a) * rr, 94 + Math.sin(a) * rr, 2.6, 1.6, a + lu * 4, 0, TAU); c.fill(); }
+      c.globalAlpha = 1;
+      sceneCoin(c, 100, 92, (t - tV) / 900, -1, ppu);
+      sceneText(c, '×' + fmtK(CFG.BLOOM_MUL), 104, 56, 24, MV.BLOOM, (t - tV) / 1300);
+    } else if (key === 'burst'){
+      // два арбуза сходятся — бах: мякоть, дольки, семечки цвета арбуза разлетаются; семечки бьют по грядке — монеты
+      const L = pipLook(S.tier), g = [[34, 108], [136, 108]], tC = 480, cx = 85, cy = 52, vr = 14, bedY = 108 - C.BED_H - 2;
+      const pipHits = [];
+      for (let i = 0; i < 10; i++){ const a = i / 10 * TAU + 0.31, dy = Math.sin(a); if (dy > 0.3) pipHits.push(tC + (bedY - cy) / (dy * 0.11)); }
+      sceneBed(c, g, t, pipHits.filter(x => x <= t).pop(), 0, 0, ppu);
+      if (t < tC){ const u = ease(t / tC); sceneVeg(c, S.tier, 28 + (cx - vr - 28) * u, cy, vr, -u * 0.6, ppu, fade); sceneVeg(c, S.tier, 142 - (142 - cx - vr) * u, cy, vr, u * 0.6, ppu, fade); }
+      const bu = (t - tC) / 1000;
+      if (bu >= 0 && bu < 1){
+        if (bu < 0.22){ c.fillStyle = '#fff'; c.globalAlpha = 1 - bu / 0.22; c.beginPath(); c.arc(cx, cy, 10 + 40 * bu / 0.22, 0, TAU); c.fill(); c.globalAlpha = 1; }
+        for (let i = 0; i < 12; i++){ const a = i / 12 * TAU + 0.2, rr = 60 * ease(Math.min(1, bu * 1.6)), x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr + 40 * bu * bu; c.globalAlpha = 1 - bu; c.fillStyle = L.pulp[i % 3]; c.beginPath(); c.arc(x, y, 3.2 - bu * 1.5, 0, TAU); c.fill(); }
+        for (let i = 0; i < 4; i++){   // дольки: мякоть с коркой, кружатся
+          const a = i / 4 * TAU + 0.8, rr = 44 * ease(Math.min(1, bu * 1.3)), x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr + 30 * bu * bu;
+          c.save(); c.globalAlpha = 1 - bu; c.translate(x, y); c.rotate(a + bu * 6); c.beginPath(); c.moveTo(0, -7); c.lineTo(8, 5); c.quadraticCurveTo(0, 10, -8, 5); c.closePath();
+          c.fillStyle = L.pulp[0]; c.fill(); c.lineWidth = 2.2; c.strokeStyle = L.rind; c.stroke(); c.restore();
+        }
+        c.globalAlpha = 1;
+      }
+      if (t >= tC) for (let i = 0; i < 10; i++){   // семечки: веером, тормозят; вниз летящие падают на грядку
+        const a = i / 10 * TAU + 0.31, dx = Math.cos(a), dy = Math.sin(a), te = t - tC, d = Math.min(te * 0.11, dy > 0.3 ? (bedY - cy) / dy : 62 * (1 - Math.exp(-te / 420)));
+        const life = clamp01((S.P - 260 - t) / 300);
+        drawPip(c, cx + dx * d, cy + dy * d, dx, dy, 4.4, L, life * fade, 1, i, t);
+      }
+      pipHits.forEach((hT, j) => sceneCoin(c, 52 + j * 30, bedY - 4, (t - hT) / 900, j % 2 ? -1 : 1, ppu));
     }
+    c.restore();
   }
   Render.layer('mech.ground', 22, (c, now, s) => mechGround(c, now, s));
   Render.layer('mech.air', 31, (c, now, s) => { if (s.bees.length || s.pips.length) mechAir(c, now, s); });
@@ -3494,7 +3719,8 @@ const Draw = (() => {
   window.PRIG_OGOROD_CLAUDE && (window.PRIG_OGOROD_CLAUDE.art = { demo, C, decor: () => DEC.map(d => d.n + '@' + Math.round(d.x) + ',' + Math.round(d.y) + ' ' + Math.round(d.w) + '×' + Math.round(d.h)) });
 
   return { C, COL, readColors, font, tray: drawTray, veg: drawVeg, coin: drawCoinIcon, seed: drawSeed, crate: drawCrate, cart: drawCart,
-    hand: drawHand, finger: drawFinger, sprite: drawSprite, shadow: drawShadow, vegXform, polyPath, ppu: () => PPU };
+    hand: drawHand, finger: drawFinger, sprite: drawSprite, shadow: drawShadow, vegXform, polyPath, ppu: () => PPU,
+    pipLook, pip: drawPip, scene: drawScene };
 })();
 
 // ===== src/audio.js =====
@@ -4889,7 +5115,9 @@ const Fx = (() => {
     BURST_WAVE_R: 120,                    // юниты: ударная волна взрыва (кольцо и сквош соседей)
     BURST_PULP: 26, BURST_SLICES: 6, SLICE_MS: [700, 1000], SLICE_SIZE: [14, 20],
     PULP_COL: ['#ff4d5e', '#ff7a85', '#e8273f'], RIND_COL: '#3f9a3a',
-    PIP_NUM_COL: '#ff6a78',               // pip.hit: красное «+N» у грядки
+    PIP_NUM_COL: '#ff6a78',               // pip.hit: красное «+N» у грядки (арбуз); у светлых и жёлтых семечек — золотое
+    PIP_TAG_R: 70,                        // v0.6.1: семечко ближе этого к точке взрыва (юниты) — от этого овоща (цвет — Draw.pipLook)
+    MECH_FIRST_MS: 1500, MECH_FIRST_SIZE: 22,   // v0.6.1: первое срабатывание новинки на поле — подпись столько держится, px
     RIM_W: 9, RIM_IN_MS: 250, RIM_OUT_MS: 500,          // арбузная кайма по краю поля, пока семечки живы
     // --- L ---
     MERGE_STOP: 60,                    // хит-стоп слияния, мс (у серии кнопки — только у первого)
@@ -5903,8 +6131,19 @@ const Fx = (() => {
   // ===================== Ф2: новинки полей (DESIGN §19.4) =====================
   // Vis.mech — вид тел новинок для draw.js (пишет fx): hay[i] {a, sx, sy} — сквош стога; hive {sx, sy} — улей вздрагивает;
   // bee[id] — время вылета (пчела выскакивает); bloomT[bi] — когда грядка опылилась (цветочки выскакивают); rimA — кайма бахчи.
-  const VM = Vis.mech = { hay: [], hive: { t0: -1e9, sx: 1, sy: 1 }, bee: {}, bloomT: [], bloomPrev: [], rimA: 0 };
+  // v0.6.1: pipT[id] — ступень овоща, из которого вылетело семечко (цвет семечка и сока — Draw.pipLook); rimLook — вид каймы.
+  const VM = Vis.mech = { hay: [], hive: { t0: -1e9, sx: 1, sy: 1 }, bee: {}, bloomT: [], bloomPrev: [], rimA: 0, pipT: {}, rimLook: null };
+  const lookOf = (tier) => (typeof Draw !== 'undefined' && Draw.pipLook ? Draw.pipLook(tier) : null) || { seed: '#2a1e18', juice: C.PULP_COL[0], pulp: C.PULP_COL, rind: C.RIND_COL, stripe: '#6cc04f', dark: true };
+  const pipLookOf = (id, s) => lookOf(VM.pipT[id] || (s ? FIELDS[s.fi].ceil : 16));
+  // Первое срабатывание новинки на поле: короткая подпись рядом с событием, один раз за поле, по правилу «одна надпись за раз».
+  const mechSaid = {};
+  function mechFirst(key, x, y, text, col){
+    if (mechSaid[key]) return; mechSaid[key] = true;
+    labelOrWait(1, performance.now(), () => { const t = performance.now(), f = floatBig(t, x, y, text, C.MECH_FIRST_SIZE, col || '#fff', null, 0, null, { dur: C.MECH_FIRST_MS, rise: 22, k0: 0.3, kp: 1.28 }); lblSet(1, t, C.MECH_FIRST_MS, f); log('event', 'mech.first', key); });
+  }
+  const fmtK = (x) => String(x).replace('.', ',');
   function mechReset(){ VM.hay.length = 0; VM.hive.t0 = -1e9; VM.hive.sx = VM.hive.sy = 1; for (const k in VM.bee) delete VM.bee[k]; VM.bloomT.length = 0; VM.bloomPrev.length = 0; VM.rimA = 0;
+    for (const k in VM.pipT) delete VM.pipT[k]; VM.rimLook = null; for (const k in mechSaid) delete mechSaid[k];
     sunFx.on = false; sunFx.bi = -1; sunFx.soonT = -1e9; sunFx.endT = -1e9; if (sunFx.fx){ sunFx.fx = false; fxEnd('sun'); } rimT = -1e9; beeNumAt = 0; }
   // Солома: тонкие золотые соломинки веером вокруг нормали (стог, удар разогнанного).
   function straw(now, x, y, n, nx, ny){
@@ -5924,6 +6163,7 @@ const Fx = (() => {
     H0.t0 = now; H0.nx = e.nx; H0.ny = e.ny;
     straw(now, e.x, e.y, C.BOING_STRAW, e.nx, e.ny);
     squash(e.id, now, e.nx, e.ny, 0.3, 200);
+    mechFirst('bumper', e.x, e.y - 34, 'Стог разгоняет!', C.STRAW_COL);
     const d = deco(D_RING, e.x, e.y, now, 240, 16, C.STRAW_COL); if (d) d.w = 4;
   });
   // --- солнечный зайчик (поле 3): блик по стеклу → пятно с лучом на грядке, «×5» → «итого +N» ---
@@ -5937,6 +6177,7 @@ const Fx = (() => {
     sparks(now, mx, my - 8, 10, T.coin, 12, 130); sparks(now, mx, my - 8, 4, '#fff', 9, 90);
     const d = deco(D_RING, mx, my, now, 380, 40, T.coin); if (d) d.w = 5;
     if (sunFx.fx) fxEnd('sun'); sunFx.fx = true; fxStart('sun', now, 0);
+    mechFirst('sun', mx, my - 44, 'Луч: ×' + fmtK(CFG.SUN_MUL), T.coin);
   });
   on('sun.end', (e, m) => {
     const now = m.now; sunFx.on = false; sunFx.endT = now;
@@ -5958,18 +6199,21 @@ const Fx = (() => {
   let rimT = -1e9;
   on('burst', (e, m) => {
     const now = m.now, t1 = now + C.CRATE_Q_CLAP;   // хлопок: два арбуза сходятся за CRATE_Q_CLAP (призраки — у crate), потом — бах
+    const s0 = m.s || G.s, Lk = lookOf(e.tier);     // v0.6.1: мякоть, дольки, семечки и кайма — цвета лопнувшего овоща
+    if (s0) for (const p of s0.pips) if (VM.pipT[p.id] === undefined && Math.hypot(p.x - e.x, p.y - e.y) < C.PIP_TAG_R) VM.pipT[p.id] = e.tier;
+    VM.rimLook = Lk;
     hitStop(C.BURST_STOP + C.CRATE_Q_CLAP, now);
     const dk = deco(D_DISK, e.x, e.y, t1, 190, 62, '#fff'); if (dk) dk.a = 1;
-    const r1 = deco(D_RING, e.x, e.y, t1, 480, C.BURST_WAVE_R, C.PULP_COL[0]); if (r1) r1.w = 9;
-    const r2 = deco(D_RING, e.x, e.y, t1 + 40, 440, C.BURST_WAVE_R * 0.7, C.RIND_COL); if (r2) r2.w = 6;
+    const r1 = deco(D_RING, e.x, e.y, t1, 480, C.BURST_WAVE_R, Lk.pulp[0]); if (r1) r1.w = 9;
+    const r2 = deco(D_RING, e.x, e.y, t1 + 40, 440, C.BURST_WAVE_R * 0.7, Lk.rind); if (r2) r2.w = 6;
     const s = m.s || G.s;   // ударная волна: соседи плющатся «от взрыва», когда она до них доходит
     if (s) for (const v of s.veg){ const dx = v.x - e.x, dy = v.y - e.y, d = Math.hypot(dx, dy); if (d < 1 || d > C.BURST_WAVE_R) continue; squash(v.id, t1 + d / C.WAVE_SPEED, dx / d, dy / d, 0.26 * (1 - d / C.BURST_WAVE_R) + 0.06, 220); }
     screenFlash(t1, C.BURST_FLASH, 240, '#fff1ec'); kick(C.BURST_SHAKE, 320, t1);
-    for (let i = 0, n = nq(C.BURST_PULP); i < n; i++){   // мякоть: красные брызги дугой
-      const p = part(tinted('drop', C.PULP_COL[i % 3]), 1, e.x, e.y, t1, rr(420, 760), rr(4, 8)); if (!p) break;
+    for (let i = 0, n = nq(C.BURST_PULP); i < n; i++){   // мякоть: брызги цвета овоща дугой
+      const p = part(tinted('drop', Lk.pulp[i % 3]), 1, e.x, e.y, t1, rr(420, 760), rr(4, 8)); if (!p) break;
       vel(p, i / n * TAU + rr(-0.25, 0.25), rr(110, 280), 3); p.hz = rr(10, 34); p.late = 0.55;
     }
-    const sl = sliceImg();
+    const sl = sliceImg(e.tier, Lk);
     for (let i = 0, n = nq(C.BURST_SLICES); i < n; i++){   // дольки разлетаются, кружатся и тают
       const p = part(sl, 1, e.x, e.y, t1, rr(C.SLICE_MS[0], C.SLICE_MS[1]), rr(C.SLICE_SIZE[0], C.SLICE_SIZE[1])); if (!p) break;
       vel(p, (i + 0.5) / n * TAU + rr(-0.3, 0.3), rr(90, 170), 2.6); p.hz = rr(22, 44); p.rot = rand() * TAU; p.spin = rr(-9, 9); p.s1 = 0.55; p.late = 0.5;
@@ -5978,21 +6222,25 @@ const Fx = (() => {
     rimT = t1; fxStart('burst', now, C.BURST_STOP + C.CRATE_Q_CLAP + C.SLICE_MS[1]);
   });
   on('pip.hit', (e, m) => {
-    const now = m.now, s = m.s || G.s;
+    const now = m.now, s = m.s || G.s, Lk = pipLookOf(e.id, s);
+    mechFirst('burst', e.x, e.y - 30, 'Семечки платят!', Lk.dark ? C.PIP_NUM_COL : Lk.pulp[1]);
     if (!cap(m)) return;
-    sparks(now, e.x, e.y, 2, C.PULP_COL[1], 7, 110);
-    if (s && s.beds[e.bi]){ const vb = bedInit(Vis.bed(e.bi)); vb.flash = now; vb.padCol = '#ffc0c8'; vb.hitT = now; vb.hitAmp = C.SPROUT_LEAN * 0.5; }
-    hitNumber(now, s, e, C.PIP_NUM_COL, C.NUM_SIZE - 1, 2);
+    sparks(now, e.x, e.y, 2, Lk.juice, 7, 110);
+    if (s && s.beds[e.bi]){ const vb = bedInit(Vis.bed(e.bi)); vb.flash = now; vb.padCol = Lk.dark ? '#ffc0c8' : Lk.pulp[2]; vb.hitT = now; vb.hitAmp = C.SPROUT_LEAN * 0.5; }
+    hitNumber(now, s, e, Lk.dark ? C.PIP_NUM_COL : T.coin, C.NUM_SIZE - 1, 2);
   });
   on('pip.end', (e, m) => {
-    const now = m.now; const p = part(SPR.dust, 1, e.x, e.y, now, 380, 9); if (p){ p.s1 = 1.9; p.a = 0.75; }
-    sparks(now, e.x, e.y, 2, C.PULP_COL[0], 6, 70);
+    const now = m.now, Lk = pipLookOf(e.id, m.s || G.s); const p = part(SPR.dust, 1, e.x, e.y, now, 380, 9); if (p){ p.s1 = 1.9; p.a = 0.75; }
+    sparks(now, e.x, e.y, 2, Lk.juice, 6, 70);
+    delete VM.pipT[e.id];
   });
-  // Долька арбуза: спрайт листа (Art 'slice'), без арта — клин кодом.
-  let SLICE = null;
-  function sliceImg(){
-    const im = typeof Art !== 'undefined' && Art.sprite ? Art.sprite('slice', 56) : null; if (im) return im;
-    return SLICE || (SLICE = sprite(40, 32, (g, w, h) => { g.beginPath(); g.moveTo(w / 2, 3); g.lineTo(w - 3, h - 6); g.quadraticCurveTo(w / 2, h + 2, 3, h - 6); g.closePath(); g.fillStyle = C.PULP_COL[0]; g.fill(); g.lineWidth = 3; g.strokeStyle = C.RIND_COL; g.stroke(); g.fillStyle = T.ink; for (const [x, y] of [[w * 0.45, h * 0.45], [w * 0.6, h * 0.6], [w * 0.35, h * 0.65]]){ g.beginPath(); g.ellipse(x, y, 1.6, 2.4, 0.3, 0, TAU); g.fill(); } }));
+  // Долька: у арбуза — спрайт (Art 'slice', без арта — клин кодом с чёрными семечками); у других овощей — клин цвета мякоти
+  // с коркой и семечками этого овоща (v0.6.1: связь «лопнул овощ → семечки» с одного взгляда).
+  const SLICES = {};
+  function sliceImg(tier, Lk){
+    tier = tier || 16; Lk = Lk || lookOf(tier);
+    if (tier === 16){ const im = typeof Art !== 'undefined' && Art.sprite ? Art.sprite('slice', 56) : null; if (im) return im; }
+    return SLICES[tier] || (SLICES[tier] = sprite(40, 32, (g, w, h) => { g.beginPath(); g.moveTo(w / 2, 3); g.lineTo(w - 3, h - 6); g.quadraticCurveTo(w / 2, h + 2, 3, h - 6); g.closePath(); g.fillStyle = Lk.pulp[0]; g.fill(); g.lineWidth = 3; g.strokeStyle = Lk.rind; g.stroke(); g.fillStyle = Lk.seed; g.strokeStyle = 'rgba(43,33,64,.45)'; g.lineWidth = 0.8; for (const [x, y] of [[w * 0.45, h * 0.45], [w * 0.6, h * 0.6], [w * 0.35, h * 0.65]]){ g.beginPath(); g.ellipse(x, y, 1.6, 2.4, 0.3, 0, TAU); g.fill(); if (!Lk.dark) g.stroke(); } }));
   }
   // Каждый кадр: сквош стогов и улья, опыление грядок (цветочки выскакивают), кайма бахчи, страховка луча.
   const HAY_K = springK(0.35); let mechLast = 0;
@@ -6001,7 +6249,7 @@ const Fx = (() => {
     { const u = (now - VM.hive.t0) / C.HIVE_MS; const q = u >= 0 && u < 1 ? 0.14 * Math.sin(Math.PI * u) * (1 - u) : 0; VM.hive.sx = 1 + q * 0.6; VM.hive.sy = 1 - q; }
     for (let i = 0; i < s.beds.length; i++){
       const b = s.beds[i], bl = b.bloom || 0, was = VM.bloomPrev[i] || 0;
-      if (bl > was && was === 0){ VM.bloomT[i] = now; const g = bedSeg(s, b); petals(now, (g[0][0] + g[1][0]) / 2, (g[0][1] + g[1][1]) / 2 - 8, 5, 0, -1); }
+      if (bl > was && was === 0){ VM.bloomT[i] = now; const g = bedSeg(s, b), bx = (g[0][0] + g[1][0]) / 2, by = (g[0][1] + g[1][1]) / 2; petals(now, bx, by - 8, 5, 0, -1); mechFirst('bees', bx, by - 34, 'Опылено: ×' + fmtK(CFG.BLOOM_MUL), C.BLOOM_COL); }
       VM.bloomPrev[i] = bl;
     }
     const pipsOn = s.pips && s.pips.length > 0, dt = mechLast ? Math.min(100, now - mechLast) : 0; mechLast = now;
@@ -6207,11 +6455,12 @@ const Fx = (() => {
     const a = VM.rimA; if (!(a > 0.01)) return;
     const P = FIELDS[s.fi].poly, fb = fieldBox(s), k = 1 - 7 / Math.max(60, (fb.x1 - fb.x0) / 2);
     c.save(); c.lineJoin = 'round'; c.globalAlpha = a;
-    c.strokeStyle = '#2f7a32'; c.lineWidth = C.RIM_W; polyStroke(c, P); c.stroke();
-    c.setLineDash([11, 9]); c.lineDashOffset = -now / 60; c.strokeStyle = '#6cc04f'; c.lineWidth = C.RIM_W * 0.55; c.stroke(); c.setLineDash([]);
+    const Lk = VM.rimLook || lookOf(16);   // v0.6.1: кайма — корка и мякоть последнего лопнувшего овоща
+    c.strokeStyle = Lk.rind; c.lineWidth = C.RIM_W; polyStroke(c, P); c.stroke();
+    c.setLineDash([11, 9]); c.lineDashOffset = -now / 60; c.strokeStyle = Lk.stripe || '#6cc04f'; c.lineWidth = C.RIM_W * 0.55; c.stroke(); c.setLineDash([]);
     c.translate(fb.x, fb.y); c.scale(k, k); c.translate(-fb.x, -fb.y);
     c.strokeStyle = '#fff3d6'; c.lineWidth = 2.4; polyStroke(c, P); c.stroke();
-    c.globalAlpha = a * (0.75 + 0.25 * Math.sin(now / 140)); c.strokeStyle = C.PULP_COL[0]; c.lineWidth = 3.2; c.translate(fb.x, fb.y); c.scale(k, k); c.translate(-fb.x, -fb.y); polyStroke(c, P); c.stroke();
+    c.globalAlpha = a * (0.75 + 0.25 * Math.sin(now / 140)); c.strokeStyle = Lk.pulp[0]; c.lineWidth = 3.2; c.translate(fb.x, fb.y); c.scale(k, k); c.translate(-fb.x, -fb.y); polyStroke(c, P); c.stroke();
     c.restore();
   }
   // Ф2: Ливень — мир под грядками темнеет и холодеет (multiply); грядки, овощи и эффекты рисуются поверх — светятся на тёмном.
@@ -6726,7 +6975,8 @@ const Ui = (() => {
     RAIN_DENY_MS: 1300,      // «ещё 43 удара» в полосе Ливня после раннего тапа
     SQ_RES_MS: 1200,         // итог сжатия «×11 · +3,4K» на табличке
     SQ_QUIET_MS: 700,        // запасное сжатие (ядро без squeeze): столько тишины после последнего слияния — конец
-    MECH_TIP_MS: 3200,       // пузырь с описанием новинки поля
+    MECH_SCENE: [220, 160],  // v0.6.1: живая сценка новинки в попапе «Новое на поле», CSS px
+    MECH_VEG_PX: 34,         // …силуэты новых овощей поля
     MERGE_ICO: [120, 44],    // холст «Слить»: кольцо «набираем» или «пара → что получится», CSS px
     TRANS_MS: 900,           // переход между полями
     SIGN_MS: 650,            // чип поля падает сверху
@@ -6749,7 +6999,7 @@ const Ui = (() => {
   // Амбар: строка → спрайт (art.js, CSS-переменная --icon-<имя>). Новинка поля (mechInfo().key) → спрайт значка.
   const BARN_ICON = { leika: 'can', kalitka: 'gate', pugalo: 'scarecrow', tachka: 'barrow', traktor: 'tractor' };
   const MECH_ICON = { bumper: 'hay', sun: 'star', bees: 'bug', burst: 'veg16' };
-  const SCREENS = ['menu', 'help', 'barn', 'harvest', 'offline', 'end', 'game'];
+  const SCREENS = ['menu', 'help', 'barn', 'harvest', 'offline', 'end', 'game', 'mech'];
   const HUD_UP = ['harvest', 'offline', 'barn', 'end'];   // счётчики поверх затемнения: туда летят семена и монеты
 
   // ---------- мелочи ----------
@@ -6775,6 +7025,8 @@ const Ui = (() => {
   function setHtml(el, h){ if (el && el._v !== 'h' + h){ el._v = 'h' + h; el.innerHTML = h; } }
   function setText(el, t){ if (el && el._v !== 't' + t){ el._v = 't' + t; el.textContent = t; } }
   function setCls(el, c, on){ if (el && el.classList.contains(c) !== !!on) el.classList.toggle(c, !!on); }
+  // v0.6.1: табличка «зовёт» — атрибут data-call (вид — theme.css; бот после руки жмёт то, что зовёт: ui.calling()).
+  function callOn(el, on){ if (el && el.hasAttribute('data-call') !== !!on){ if (on) el.setAttribute('data-call', '1'); else el.removeAttribute('data-call'); } }
   // Прямоугольник элемента в CSS px от #frame (туда кладутся рука, пузырь, летящие значки).
   function rel(el){ const r = el.getBoundingClientRect(), f = $('frame').getBoundingClientRect(); return { x: r.left - f.left, y: r.top - f.top, w: r.width, h: r.height, cx: r.left - f.left + r.width / 2, cy: r.top - f.top + r.height / 2 }; }
   // Точка поля (юниты ядра) → CSS px от #frame.
@@ -7050,6 +7302,7 @@ const Ui = (() => {
     let est = SQ.est;
     if (mode === 'tight') est = SQ.est = sqEstimate(s);
     for (const m of ['wait', 'tight', 'sq', 'res']) setCls(el, m, mode === m);
+    callOn(el, mode === 'tight');
     if (mode === 'wait'){ setText($('merge-name'), n + ' / ' + cap); setText($('merge-what'), 'набираем'); }
     else if (mode === 'tight'){ setText($('merge-name'), 'СЛИТЬ!'); setHtml($('merge-what'), est && est.pay ? '+' + coinHtml(est.pay) : ''); }
     else { const c = sqCount(s, mode); setText($('merge-name'), '×' + c.merges); setHtml($('merge-what'), c.pay ? '+' + coinHtml(c.pay) : mode === 'sq' ? 'сжимаем' : ''); }
@@ -7063,7 +7316,7 @@ const Ui = (() => {
     const rn = $('btn-rain'), on = raining(s), ready = !on && rainReady(s), ch = Math.min(1, s.rain.charge / rainNeed(s));
     const fill = (on ? Math.max(0, (s.rain.until - s.t) / CFG.RAIN_SEC) : ch) * 100, w = fill.toFixed(1) + '%', fe = $('rain-fill');
     if (fe._w !== w){ fe._w = w; fe.style.width = w; }
-    setCls(rn, 'on', on); setCls(rn, 'ready', ready);
+    setCls(rn, 'on', on); setCls(rn, 'ready', ready); callOn(rn, ready);
     const mul = '×' + CFG.RAIN_MUL;
     setText($('rain-txt'), rainDeny.until > now && !ready && !on ? rainDeny.txt : on ? 'Ливень ' + mul + ' · ' + Math.ceil(s.rain.until - s.t) + ' с' : ready ? 'ЛИВЕНЬ ' + mul + ' — ЖМИ!' : 'Ливень ' + mul + ' · ' + Math.floor(ch * 100) + ' %');
   }
@@ -7084,6 +7337,7 @@ const Ui = (() => {
     // спокойная: приглушена, без цены и без красного, «макс.»
     const coins = s.coins, sp = seedPrice(s), ip = incPrice(s), sn = typeof seedNext === 'function' ? seedNext(s) : { kind: 'place' }, inx = incNext(s), smax = sn.kind === 'max';
     plq('seed', smax ? 'max' : coins >= sp ? 'ok' : 'dis', smax ? 0 : coins / sp);
+    callOn($('btn-seed'), !smax && coins >= sp);
     setHtml($('seed-price'), smax ? '' : coinHtml(sp));
     setHtml($('seed-what'), smax ? 'макс.' : sn.kind === 'place' ? '+1 место <em>' + s.veg.length + '/' + capOf(s) + '</em>' : 'ящик быстрее');
     chip('seed', s.seedLvl || 1, now);
@@ -7091,6 +7345,7 @@ const Ui = (() => {
     if (bt !== seedTier){ const was = seedTier; seedTier = bt; vegCanvas($('ico-seed'), bt, 34, 'sprite'); if (was) anim($('ico-seed'), [{ transform: 'scale(1)' }, { transform: 'scale(.5)', offset: 0.3 }, { transform: 'scale(1.35)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' }); }
     // «Доход»: «+ грядка» или «+15 %», цена
     plq('income', coins >= ip ? 'ok' : 'dis', coins / ip);
+    callOn($('btn-income'), coins >= ip);
     setHtml($('inc-price'), coinHtml(ip));
     setHtml($('inc-what'), inx.kind === 'bed' ? '+ <i class="mbed"></i> грядка' : '+' + Math.round(inx.step * 100) + ' %');
     chip('income', s.inc || 1, now);
@@ -7101,7 +7356,7 @@ const Ui = (() => {
     // золотая кнопка урожая
     const hv = isReady(s) && !G.harv && !s.harvested && G.screen === 'game';
     if (hv !== harvShown){
-      harvShown = hv; const el = $('btn-harvest'); el.classList.toggle('show', hv);
+      harvShown = hv; const el = $('btn-harvest'); el.classList.toggle('show', hv); callOn(el, hv);
       if (hv){ anim(el, [{ transform: 'translateY(90px) scale(.8)' }, { transform: 'translateY(-10px) scale(1.06)', offset: 0.7 }, { transform: 'translateY(0) scale(1)' }], { duration: C.RISE_MS, easing: 'ease-out' }); log('event', 'plaque', 'harvest.button'); }
     }
     renderLadder(s);
@@ -7112,7 +7367,7 @@ const Ui = (() => {
     const p = s.harvested || popped ? 0 : barPos(lad, R.earned.shown), w = (p * 100).toFixed(1) + '%', el = $('bar-fill');
     if (el._w !== w){ el._w = w; el.style.width = w; }
   }
-  // Значок новинки поля (mechInfo — ядро Я2): тап — пузырь с описанием в одну строку.
+  // Значок новинки поля (mechInfo — ядро Я2): тап — попап «Новое на поле» (v0.6.1; был пузырь).
   function mechBadge(s){
     const mi = typeof mechInfo === 'function' ? (() => { try { return mechInfo(s); } catch (e) { return null; } })() : null;
     const key = mi ? mi.key : '';
@@ -7124,20 +7379,9 @@ const Ui = (() => {
     if (/^veg\d+$/.test(nm)){ x.translate(12, 13); try { Draw.veg(x, +nm.slice(3), 8, 0); } catch (e) {} }
     else spriteAt(x, nm, 12, 12, 24, (x) => { x.fillStyle = '#ffd43c'; x.beginPath(); x.arc(12, 12, 8, 0, Math.PI * 2); x.fill(); });
   }
-  let bubbleUntil = 0;
-  function mechTip(){
-    const s = G.s, mi = s && typeof mechInfo === 'function' ? mechInfo(s) : null; if (!mi) return;
-    const bub = $('bubble'), r = rel($('btn-mech'));
-    bub.className = 'up wrap show'; bub.innerHTML = '<b>' + esc(mi.name) + '</b> — ' + esc(mi.desc);
-    const fw = $('frame').clientWidth, bw = bub.offsetWidth || 200, bx = Math.max(bw / 2 + 6, Math.min(fw - bw / 2 - 6, r.cx));
-    bub.style.setProperty('--tail', Math.round(r.cx - bx) + 'px');
-    bub.style.transform = `translate(${Math.round(bx)}px,${Math.round(r.y + r.h + 12)}px) translate(-50%,0)`;
-    bubbleUntil = performance.now() + C.MECH_TIP_MS;
-    log('event', 'plaque', 'mech.tip ' + mi.key);
-  }
-
   // ---------- кнопки ----------
   const inGame = () => G.s && !G.harv && G.screen === 'game' && !G.s.harvested;
+  const tutorOn = () => typeof Ftue !== 'undefined' && typeof Ftue.active === 'function' && Ftue.active();
   // Отказ таблички: качнулась, цена мигнула, звук ui.deny — без тоста.
   function refuse(k){ const el = $(BTN[k].el); shake(el); blink(el.querySelector('.price') || el.querySelector('.plq-what')); deny(k); log('event', 'deny', k); }
   function onSeed(){
@@ -7190,11 +7434,54 @@ const Ui = (() => {
   $('btn-rain').onclick = onRain;
   $('btn-seeds').onclick = openBarn;
   $('btn-field').onclick = () => { click(); press('fields'); goto('menu'); };
-  $('btn-mech').onclick = () => { click(); press('mech'); mechTip(); };
+  $('btn-mech').onclick = () => { click(); press('mech'); if (G.s) openMech(G.s.fi, 'badge'); };
   $('btn-harvest').onclick = () => { press('harvest'); if (G.s && !G.harv && G.screen === 'game') App.beginHarvest(); };
   $('btn-menu').onclick = () => { click(); press('menu'); goto('menu'); };
-  // Любое касание прячет пузырь новинки (кроме самого значка — он его и открывает).
-  document.addEventListener('pointerdown', (e) => { if (bubbleUntil && !(e.target.closest && e.target.closest('#btn-mech'))){ bubbleUntil = 0; $('bubble').className = ''; } }, true);
+
+  // ---------- попап «Новое на поле» (v0.6.1): перед стартом поля с новинкой, один раз на поле в сейве; повтор — значок у чипа ----------
+  // Игра на паузе (App.pause 'mech'); в карточке — живая сценка новинки (Draw.scene — тот же код рисования, что в игре),
+  // подпись ≤ 8 слов (множители — из CFG), силуэты новых овощей поля, «Играть». Стык с переходом: урожай → переход → попап → игра.
+  const MK = { fi: -1, key: '', t0: 0, pend: -1, why: '', checked: false, err: false };
+  const mechKeyOf = (fi) => 'new' + (FIELDS[fi] ? FIELDS[fi].n : 0);
+  const mechSeen = (fi) => !!(G.save.ftue && G.save.ftue[mechKeyOf(fi)]);
+  function mechOf(fi){ if (!(fi >= 0) || !FIELDS[fi] || !FIELDS[fi].mech || typeof mechInfo !== 'function') return null; try { return mechInfo({ fi }); } catch (e) { return null; } }
+  const fmtK = (x) => String(x).replace('.', ',');
+  const MECH_CAP = {   // подпись ≤ 8 слов; числа — из CFG ядра (пакет Т может их менять)
+    bumper: () => 'Стог подбросит — удар\u00a0×' + fmtK(CFG.BOING_PAY),
+    sun: () => 'Луч на грядке — удары\u00a0×' + fmtK(CFG.SUN_MUL),
+    bees: () => 'Пчела опылит грядку — удары\u00a0×' + fmtK(CFG.BLOOM_MUL),
+    burst: () => 'Пара лопается — семечки платят за\u00a0удары',
+  };
+  function openMech(fi, why){
+    const mi = mechOf(fi); if (!mi) return false;
+    Object.assign(MK, { fi, key: mi.key, t0: performance.now(), why: why || 'start', pend: -1, err: false });
+    App.pause(true, 'mech');
+    goto('mech');
+    return true;
+  }
+  function renderMech(){
+    const F = FIELDS[MK.fi], mi = mechOf(MK.fi); if (!mi) return;
+    const lo = MK.fi > 0 ? FIELDS[MK.fi - 1].ceil + 1 : F.buy, tiers = [];
+    for (let t = Math.max(lo, F.buy); t <= F.ceil; t++) tiers.push(t);
+    $('card').innerHTML = `<span class="mk-new">Новое!</span><h2>${esc(mi.name)}</h2>
+      <canvas class="mk-scene" id="mk-scene" width="440" height="320"></canvas>
+      <p class="mk-cap">${esc((MECH_CAP[mi.key] || (() => mi.desc))())}</p>
+      <div class="mk-veg"><small>новые овощи</small>${tiers.map(t => `<canvas data-t="${t}" width="68" height="68"></canvas>`).join('')}</div>
+      <button class="btn primary" data-act="play">Играть</button>`;
+    $('card').querySelectorAll('.mk-veg canvas').forEach(c => vegCanvas(c, +c.dataset.t, C.MECH_VEG_PX, G.save.seen && G.save.seen[+c.dataset.t] ? 'sprite' : 'shadow'));
+    mechScene(performance.now());
+    log('event', 'plaque', 'mech.popup ' + mi.key + ' field=' + F.n + ' why=' + MK.why);
+  }
+  function mechScene(now){
+    const c = $('mk-scene'); if (!c) return;
+    const [w, h] = C.MECH_SCENE, x = prep(c, w, h);
+    try { Draw.scene(x, MK.key, now - MK.t0, w, h); } catch (e) { if (!MK.err){ MK.err = true; console.error('[ui] Draw.scene ' + MK.key, e); } }
+  }
+  // Ушли с попапа (Играть, Esc, хеш) — пауза снята; показ засчитан (кроме демо).
+  function leaveMech(){
+    if (MK.why !== 'demo' && MK.fi >= 0){ G.save.ftue = G.save.ftue || {}; G.save.ftue[mechKeyOf(MK.fi)] = true; App.save(); }
+    App.pause(false, 'mech'); log('event', 'plaque', 'mech.play ' + MK.key);
+  }
 
   // ---------- «Новый овощ!» ----------
   const nvQ = []; let nv = null;   // { tier, until }
@@ -7257,6 +7544,7 @@ const Ui = (() => {
   function goto(screen, payload){
     if (G.screen === 'harvest' && screen !== 'harvest' && seedSpin && !seedSpin.flown){ hold.seeds = 0; seedSpin = null; }
     if (G.screen === 'offline' && screen !== 'offline') hold.coins = 0;   // ушли не через «Забрать» — счётчик сразу честный
+    if (G.screen === 'mech' && screen !== 'mech') leaveMech();
     G.screen = screen; log('screen', screen);
     Bus.emit({ k: 'screen', name: screen });
     const up = HUD_UP.includes(screen), ov = $('overlay'), card = $('card');
@@ -7269,7 +7557,7 @@ const Ui = (() => {
     else if (screen === 'help') card.innerHTML = `<h2>Как играть</h2><div class="help">
       <p>${icon('star')}<span>Овощи прыгают сами. Удар о <b>грядку</b> — монеты.</span></p>
       <p>${icon('merge')}<span>Поле полно — жми <b>«Слить»</b>: все пары сольются разом, вырастут крупные.</span></p>
-      <p>${icon('sprout')}<span><b>«Рассада»</b> — +1 место на поле, <b>«Доход»</b> — грядка или +15 % всем грядкам.</span></p>
+      <p>${icon('sprout')}<span><b>«Рассада»</b> — +1 место на поле, <b>«Доход»</b> — грядка или +${Math.round(CFG.INC_STEP * 100)} % всем грядкам.</span></p>
       <p>${icon('star')}<span>Можно и пальцем: <b>тяни</b> овощ на такой же, <b>тап</b> — щелбан.</span></p>
       <p>${icon('storm')}<span>Удары копят <b>Ливень</b>. Полоса полна — жми: ×2.</span></p>
       <p>${icon('star')}<span>Шкала дошла до тележки — <b>собери урожай</b>. Семена — в амбар.</span></p></div>
@@ -7286,6 +7574,7 @@ const Ui = (() => {
       hud();
     }
     else if (screen === 'end') renderEnd();
+    else if (screen === 'mech'){ if (MK.fi < 0 || !mechOf(MK.fi)){ const fi = FIELDS.findIndex(f => f.mech); Object.assign(MK, { fi, key: FIELDS[fi].mech, t0: performance.now(), why: 'demo' }); App.pause(true, 'mech'); } renderMech(); }
   }
   function renderMenu(){
     let lv = '';
@@ -7387,6 +7676,7 @@ const Ui = (() => {
     else if (act === 'voltg'){ const bus = el.dataset.bus, on = !!(G.save.vol && G.save.vol[bus + 'On'] === false); sfxApi('setOn', bus, on); el.classList.toggle('on', on); }
     else if (act === 'next'){ transition(G.lastHarvest.fi + 1); }
     else if (act === 'end') goto('end');
+    else if (act === 'play') goto('game');
     else if (act === 'newround'){ G.save.round++; G.save.season = []; App.startField(0, 'round'); }
     else if (act === 'barn'){ G.barnFrom = G.screen; goto('barn'); }
     else if (act === 'afterbarn') goto(G.barnFrom === 'end' ? 'end' : 'harvest');
@@ -7420,6 +7710,7 @@ const Ui = (() => {
     else if (h === 'unlock'){ setUnlockAll(true); goto('menu'); }
     else if (h === 'harvest' && !G.lastHarvest){ G.lastHarvest = { fi: G.s.fi, seeds: seedsFor(G.s), t: G.s.t, earned: G.s.earned }; goto('harvest'); }
     else if (h === 'offline') goto('offline', { min: 42, amt: 1234, demo: true });
+    else if (h === 'mech') DEMO['mech-popup']();
     else if (SCREENS.includes(h)) goto(h);
     else if (DEMO[h]) demo(h);
   }
@@ -7453,9 +7744,10 @@ const Ui = (() => {
     harvShown = false; $('btn-harvest').classList.remove('show');
     ladKey = ''; ladFi = -1; seedTier = 0; mgKey = ''; mechKey = ''; unl = null; goalIco = ''; rainDeny.until = 0;
     Object.assign(SQ, { on: false, local: false, merges: 0, pay: 0, resUntil: 0, est: null, holdUntil: 0 });
-    bubbleUntil = 0; $('bubble').className = '';
     goto('game');
     snapCounters(); hud();
+    MK.checked = true; MK.pend = -1;   // попап новинки — после перехода полей; время поля стоит с этого момента
+    if (mechOf(e.fi) && !mechSeen(e.fi)){ MK.pend = e.fi; App.pause(true, 'mech'); }
   });
   Bus.on('best', (e) => { if (G.s){ renderLadder(G.s); const el = nodeOf(e.tier); if (el) popNode(el, false); } });
   Bus.on('new', (e) => showNew(e.tier));
@@ -7507,9 +7799,11 @@ const Ui = (() => {
     if (s){ rollTo(R.coins, coinView(s, now), now); rollTick(R.coins, now); rollTick(R.seeds, now); rollTick(R.earned, now); barTick(); sqTick(s, now); }
     if (col){ rollTick(R.collect, now); if (!popped && now - col.t0 > col.dur - C.POP_BEFORE_END_MS) popBar(now); }
     if (toastUntil && now > toastUntil){ $('toast').classList.add('hide'); toastUntil = 0; }
-    if (bubbleUntil && now > bubbleUntil){ bubbleUntil = 0; $('bubble').className = ''; }
     if (nv && now > nv.until) closeNew();
-    if (!nv && nvQ.length && G.screen === 'game') openNew(nvQ.shift(), now);
+    if (!nv && nvQ.length && G.screen === 'game' && !tutorOn()) openNew(nvQ.shift(), now);
+    if (s && !MK.checked){ MK.checked = true; if (mechOf(s.fi) && !mechSeen(s.fi) && !s.harvested){ MK.pend = s.fi; App.pause(true, 'mech'); } }   // поле из сейва (без field.start)
+    if (MK.pend >= 0 && !trans && G.screen === 'game' && s && s.fi === MK.pend && !G.harv) openMech(MK.pend, 'start');
+    if (G.screen === 'mech') mechScene(now);
     if (seedSpin && G.screen === 'harvest'){
       const el = $('seed-count');
       if (el){
@@ -7544,7 +7838,8 @@ const Ui = (() => {
     'ladder-mid'(){ const s = G.s, M = ladModel(s); goto('game'); earnTo(s, M.knots[1] + (M.knots[2] - M.knots[1]) * 0.5); },
     'ladder-end'(){ const s = G.s; goto('game'); earnTo(s, FIELDS[s.fi].goal * 0.9); },
     'ladder-unlock'(){ const s = G.s, M = ladModel(s); goto('game'); if (M.next) earnTo(s, M.knots[M.nodes.indexOf(M.next) + 1] + 1); else Bus.emit({ k: 'unlock', tier: ladderTop(s) }); },
-    mech(){ goto('game'); mechTip(); },
+    mech(){ DEMO['mech-popup'](); },
+    'mech-popup'(){ const fi = G.s && FIELDS[G.s.fi].mech ? G.s.fi : FIELDS.findIndex(f => f.mech); openMech(fi, 'demo'); },
     new(){ const s = G.s; goto('game'); showNew(Math.max(FIELDS[s.fi].buy + 1, Math.min(s.maxTier, ladderTop(s) - 1))); },
     'new-top'(){ goto('game'); showNew(ladderTop(G.s)); },
     ready(){ const s = G.s; goto('game'); if (!isReady(s)){ earn(s, FIELDS[s.fi].goal - s.earned + 1); App.refresh(); } },
@@ -7560,47 +7855,86 @@ const Ui = (() => {
   // старые имена демо (v0.5) — синонимы
   Object.assign(DEMO, { 'btn-ok': DEMO['panel-ok'], 'btn-fill': DEMO['panel-dis'], 'btn-deny': DEMO['panel-deny'] });
   for (let i = 1; i <= 5; i++) DEMO['hint' + i] = () => { goto('game'); if (typeof Ftue !== 'undefined') Ftue.demo(i); };
+  for (const k of ['bumper', 'sun', 'bees', 'burst']) DEMO['mech-' + k] = () => openMech(FIELDS.findIndex(f => f.mech === k), 'demo');   // попап любой новинки без смены поля
+  for (const id of ['tray', 'merge', 'seed', 'income', 'rain']) DEMO['tutor-' + id] = () => { goto('game'); if (typeof Ftue !== 'undefined') Ftue.demoStep(id); };   // шаг обучения затемнением
   function demo(name){ const f = DEMO[name]; if (!f){ console.warn('[ui] нет демо ' + name + '; есть: ' + Object.keys(DEMO).join(', ')); return false; } log('event', 'demo', name); f(); return true; }
+  // Что «зовёт» сейчас (data-call), по старшинству: урожай → «Слить» → Ливень → «Доход» → «Рассада»; точки — в координатах окна.
+  const CALL_ORDER = ['btn-harvest', 'btn-merge', 'btn-rain', 'btn-income', 'btn-seed'];
+  function calling(){
+    return CALL_ORDER.map(id => $(id)).filter(el => el && el.hasAttribute('data-call') && el.getClientRects().length)
+      .map(el => { const r = el.getBoundingClientRect(); return { id: el.id.slice(4), x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  }
+  // Доля шкалы урожая, как её видит игрок (кусочно-линейная по порогам лесенки): 0…1.
+  const barFrac = () => G.s && lad ? barPos(lad, G.s.earned) : 0;
   const H = window.PRIG_OGOROD_CLAUDE;
-  if (H && H.ui){ H.ui.demo = demo; H.ui.list = () => Object.keys(DEMO); H.ui.num = num; H.ui.sq = () => Object.assign({ tight: G.s ? tightNow(G.s) : false, est: G.s ? sqEstimate(G.s) : null }, SQ); }
+  if (H && H.ui){ H.ui.calling = calling; H.ui.demo = demo; H.ui.list = () => Object.keys(DEMO); H.ui.num = num; H.ui.sq = () => Object.assign({ tight: G.s ? tightNow(G.s) : false, est: G.s ? sqEstimate(G.s) : null }, SQ); }
 
   return { C, goto, hashGoto, hud, toast, anchor, pulse, isOpen, setUnlockAll, onSeed, onMerge, onIncome, onBuy, onBed, onWater, onRain, openBarn, renderBarn,
-    coinHtml, seedHtml, num, demo, rel, fieldToFrame, anim, reduced, showNew, transition, tight: tightNow, sqOn: () => sqOn(G.s) };
+    coinHtml, seedHtml, num, demo, rel, fieldToFrame, anim, reduced, showNew, transition, tight: tightNow, sqOn: () => sqOn(G.s),
+    barFrac, busy: () => !!nv || nvQ.length > 0 || G.screen !== 'game' || !!trans, openMech, calling };
 })();
 
 // ===== src/ftue.js =====
 // ---------------------------------------------------------------------------
-// ftue.js — обучение рукой по кнопкам панели, без текста (владелец — пакет П, v0.6). Одна рука за раз, ввод не блокируется.
-// Шаги (номер — для demo('hint<n>')):
-//   1 merge   — тесно (поле полно, Ui.tight): рука тапает «Слить», табличка дышит сильнее — до первого нажатия;
-//   2 seed    — хватает на «Рассаду»: рука на неё — пока не купит;
-//   3 income  — хватает на «Доход»: рука на него — пока не купит;
-//   4 rain    — Ливень готов впервые: рука на полосу — пока не включит;
-//   5 harvest — урожай готов: рука на золотую кнопку — пока не соберёт первый урожай.
-// Обучающая рука (teach) показывается сразу, пока шаг не выучен (флаги G.save.ftue.*: merge6, seed6, income6, rain, harvest1).
-// Выученный шаг — напоминание (nudge): «Слить» — если тесно дольше TIGHT_NUDGE_MS; остальные таблички — если горят
-// (по карману, готов) уже IDLE_MS и их не жали (нажатия других кнопок не в счёт: игрок сжимает, а «Доход» стоит), и не
-// раньше QUIET_MS после последнего касания. Из «Рассады» и «Дохода» — та, что дешевле; когда места кончились — «Доход».
-// Перетаскивание и щелбан не учим (бонус для тех, кто сам найдёт).
-// Рука — DOM #hand поверх панели; картинка: Art.get('hand') («Картинка»), пока её нет — drawHandFallback.
+// ftue.js — обучение (владелец — пакет О, v0.6.1, DESIGN §19.6).
+// 1) Шаги затемнением с паузой — только поле 1, каждый один раз на сейв (флаги G.save.ftue.t1<шаг>; флаги v0.6.0 merge6,
+//    seed6, income6 больше не читаются — игрок v0.6.0 проходит новое обучение):
+//      tray   — на ~1,5-й с поля: окно на ящике рассады, время отпускается на TRAY_RUN_MS — ящик на глазах выпускает овощи,
+//               «Отсюда растут овощи»; закрывается тапом в любом месте или сам через TRAY_AUTO_MS;
+//      merge  — впервые тесно: окно на «Слить», «Тесно — жми „Слить“»; закрывается только нажатием таблички;
+//      seed   — «Рассада» по карману после первого сжатия: «Больше мест — больше овощей»; нажатием таблички;
+//      income — «Доход» впервые по карману: «Грядки платят за удары»; нажатием;
+//      rain   — Ливень впервые готов: окно на полосе, «Ливень: всё ×2»; нажатием.
+//    Шаг: пауза игрового времени App.pause(on, 'tutor') (музыка и интерфейс живут), затемнение 60 % с мягким окном вокруг
+//    одного объекта (DOM: фон-градиент слоя #tutor, вход IN_MS), подпись 3–5 слов (#tutor-cap) и рука, тапающая по объекту.
+//    Между шагами — не меньше GAP_SEC игры без затемнения (два шага подряд не бывает). Действие, сделанное игроком
+//    без шага (купил «Рассаду» сам), засчитывает шаг.
+// 2) Рука-напоминание — только в первой половине поля 1 (шкала урожая < HAND_HALF) и только о выученном шаге: «Слить» — если
+//    тесно дольше TIGHT_NUDGE_MS; «Рассада», «Доход», Ливень — если горят IDLE_MS и их не жали. После половины руки нет нигде
+//    и никогда (G.save.ftue.handOff): зовут сами таблички (data-call, ui.js).
+// Рука — DOM #hand поверх затемнения; картинка: Art.get('hand'), пока её нет — drawHandFallback.
 // ---------------------------------------------------------------------------
 const Ftue = (() => {
   const C = {
-    IDLE_MS: 4000,          // напоминание о табличке, которая горит 4 с и не нажата (Я3: было 6 — бот «иду за рукой» шёл поле 1 > 160 с)
+    STEP_TRAY_AT: 1.5,      // шаг «ящик» — на 1,5-й с поля 1 (время ядра)
+    GAP_SEC: 2.5,           // между шагами — не меньше 2,5 с игры без затемнения
+    DIM_A: 0.6,             // затемнение экрана
+    WIN_SOFT: 14,           // мягкий край окна, CSS px
+    IN_MS: 180,             // вход затемнения (окно сжимается к объекту, без рывка)
+    OUT_MS: 160,            // выход
+    WIN_IN_K: 1.7,          // окно на входе шире во столько раз
+    WIN_PAD: 9,             // окно шире таблички на столько CSS px с каждой стороны…
+    TRAY_WIN_PAD: 30,       // окно ящика: круг через ящик и место, куда падают овощи, + столько юнитов поля
+    TRAY_HOLD_MS: 400,      // шаг «ящик»: время стоит (читаем подпись)…
+    TRAY_RUN_MS: 1600,      // …потом идёт столько — ящик на глазах выпускает 2 овоща (к 1,5 с насос уже отработал, интервал ~0,7 с)…
+    TRAY_AUTO_MS: 2500,     // …и шаг закрывается сам через 2,5 с после появления (или тапом в любом месте)
+    TAP_MIN_MS: 250,        // тап раньше этого после появления — не в счёт (случайное касание); у «ящика» — до конца выпуска
+    CAP_GAP: 12,            // подпись от окна, CSS px
+    CAP_EDGE: 10,           // подпись от края экрана не ближе
+    HAND_HALF: 0.5,         // рука-напоминание живёт, пока шкала урожая поля 1 меньше половины
+    IDLE_MS: 4000,          // напоминание о табличке, которая горит 4 с и не нажата
     QUIET_MS: 1200,         // …и не раньше чем через 1,2 с после любого касания (рука не лезет под палец)
-    TIGHT_NUDGE_MS: 3000,   // «Слить» (уже выучено): рука, если тесно дольше 3 с (Я3: было 5; ниже 3 — рука торопит)
+    TIGHT_NUDGE_MS: 3000,   // «Слить»: рука, если тесно дольше 3 с
     TAP_MS: 1100,           // цикл руки «тапает»
     HAND_PX: 56,            // размер руки, CSS px
-    HAND_TIP: [0.27, 0.07], // кончик пальца запасной руки (доля стороны) — точка, куда «жмёт» рука; у спрайта — из Art.meta('hand').tx/ty
+    HAND_TIP: [0.27, 0.07], // кончик пальца запасной руки (доля стороны); у спрайта — из Art.meta('hand').tx/ty
     LOG_GAP_MS: 4000,       // одна и та же подсказка пишется в журнал не чаще раза в 4 с
-    DEMO_MS: 10000,         // demo('hint<n>') держит подсказку 10 с
+    DEMO_MS: 10000,         // demo('hint<n>') держит руку 10 с
   };
+  // Шаги затемнением: подпись (em — акцент цветом), табличка (el; null — объект на поле), закрытие тапом где угодно (any).
+  const STEPS = {
+    tray:   { cap: () => 'Отсюда растут <em>овощи</em>', el: null, any: true },
+    merge:  { cap: () => 'Тесно — жми <em>«Слить»</em>', el: 'btn-merge' },
+    seed:   { cap: () => 'Больше мест — больше <em>овощей</em>', el: 'btn-seed' },
+    income: { cap: () => 'Грядки платят <em>за удары</em>', el: 'btn-income' },
+    rain:   { cap: () => 'Ливень: всё <em>×' + String(CFG.RAIN_MUL).replace('.', ',') + '</em>', el: 'btn-rain' },
+  };
+  const ORDER = ['tray', 'merge', 'seed', 'income', 'rain'];
+  const FL = { tray: 't1tray', merge: 't1merge', seed: 't1seed', income: 't1income', rain: 't1rain' };
+  // Рука-напоминание (номер — для demo('hint<n>'), как в v0.6.0; 5 — «Собрать урожай», только в демо).
   const STEP = { 1: 'merge', 2: 'seed', 3: 'income', 4: 'rain', 5: 'harvest' };
   const EL = { merge: 'btn-merge', seed: 'btn-seed', income: 'btn-income', rain: 'btn-rain', harvest: 'btn-harvest' };
-  const FLAG = { merge: 'merge6', seed: 'seed6', income: 'income6', rain: 'rain', harvest: 'harvest1' };
-  // Порядок обучения и напоминаний: урожай → сжать → Ливень (обучение — после покупок: по ТЗ первая минута — слить, рассада, доход) …
-  const TEACH = ['harvest', 'merge', 'seed', 'income', 'rain'];
-  const NUDGE = ['harvest', 'merge', 'rain', 'seed', 'income'];
+  const NUDGE = ['merge', 'rain', 'seed', 'income'];
   const f = () => G.save.ftue || (G.save.ftue = {});
   let lastInput = -1e9, cur = null, logged = { id: '', t: 0 }, hiEl = null, forced = null, tightSince = 0;
   const litSince = {};   // id таблички → с какого момента горит (и не нажата); 0 — не горит
@@ -7646,14 +7980,141 @@ const Ftue = (() => {
   buildHand();
   Bus.on('art.ready', (e) => { if (!e || e.name === '*' || e.name === 'hand') buildHand(); });   // art.js шлёт name '*' — все спрайты готовы
 
-  // ---------- что подсказать ----------
-  // lit — табличка «горит»: можно нажать с толком прямо сейчас. all — для demo: без флагов «уже умеет».
+  // ===================== шаги затемнением (только поле 1) =====================
+  const layer = $('tutor'), capEl = $('tutor-cap');
+  let st = null;          // { id, t0, out, demo, run } — открытый шаг; out — когда начал гаснуть (0 — горит)
+  let lastEndT = -1e9;    // время ядра конца прошлого шага (зазор GAP_SEC)
+  const done = (id) => !!f()[FL[id]];
+  const seedMax = (s) => typeof seedNext === 'function' && seedNext(s).kind === 'max';
+  // Шаг «просится»: условие из DESIGN §19.6. Порядок: ящик → «Слить» → («Рассада», «Доход», Ливень — что раньше созреет).
+  function due(id, s){
+    if (id === 'tray') return s.t >= C.STEP_TRAY_AT;
+    if (id === 'merge') return Ui.tight(s) && !Ui.sqOn();
+    if (id === 'seed') return done('merge') && canSeed(s) && !seedMax(s);
+    if (id === 'income') return done('merge') && canInc(s);
+    if (id === 'rain') return rainReady(s) && !raining(s);
+    return false;
+  }
+  function nextStep(s){
+    if (s.fi !== 0) return null;
+    if (s.t - lastEndT < C.GAP_SEC) return null;
+    if (G.drag || Ui.busy() || App.paused() || Ui.sqOn()) return null;
+    for (const id of ORDER){
+      if (done(id)) continue;
+      if (due(id, s)) return id;
+      if (id === 'tray') return null;   // пока не показан ящик — остальные ждут
+    }
+    return null;
+  }
+  function open(id, now, demo){
+    st = { id, t0: now, out: 0, demo: !!demo, run: false };
+    App.pause(true, 'tutor');
+    capEl.innerHTML = STEPS[id].cap();
+    layer.style.pointerEvents = ''; layer.classList.add('show'); capPlaced = false;
+    Ui.anim(capEl, [{ transform: 'scale(.55)' }, { transform: 'scale(1.08)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+    log('event', 'tip', 'step ' + id + (demo ? ' demo' : ''));
+    Bus.emit({ k: 'tutor.start', id });
+  }
+  // Закрыть шаг: время снова идёт, шаг засчитан (кроме демо и обрыва), затемнение гаснет OUT_MS (тапы уже идут в игру).
+  function close(why){
+    if (!st || st.out) return;
+    const id = st.id;
+    st.out = performance.now();
+    layer.style.pointerEvents = 'none';
+    if (!st.demo && why !== 'abort'){ f()[FL[id]] = true; App.save(); }
+    App.pause(false, 'tutor');
+    lastEndT = G.s ? G.s.t : -1e9;
+    log('event', 'tip', 'step ' + id + ' done ' + why);
+    Bus.emit({ k: 'tutor.end', id, why });
+  }
+  function abort(){ if (st && !st.out) close('abort'); if (st){ st = null; hideLayer(); } }
+  function hideLayer(){ layer.classList.remove('show'); layer.style.pointerEvents = ''; }
+  // Шаг «ящик»: держим паузу, потом отпускаем время на TRAY_RUN_MS, снова пауза; сам закрывается через TRAY_AUTO_MS.
+  // Шаг таблички: условие пропало (хук, демо, ядро) — тихо закрываем, не засчитывая.
+  function stepTick(s, now){
+    const age = now - st.t0;
+    if (st.id === 'tray'){
+      const run = age >= C.TRAY_HOLD_MS && age < C.TRAY_HOLD_MS + C.TRAY_RUN_MS;
+      if (run !== st.run){ st.run = run; App.pause(!run, 'tutor'); }
+      if (age >= C.TRAY_AUTO_MS) close('auto');
+      return;
+    }
+    if (!st.demo && !due(st.id, s) && !(st.id === 'merge' && Ui.sqOn())) close('abort');
+  }
+  // Окно вокруг объекта шага, CSS px от #frame: центр, полуоси, радиус скругления.
+  function win(id){
+    const s = G.s;
+    if (id === 'tray'){
+      const T = FIELDS[s.fi].tray, at = T.at || [T.x, T.y], mx = (T.x + at[0]) / 2, my = (T.y + at[1]) / 2;
+      const ru = Math.hypot(at[0] - T.x, at[1] - T.y) / 2 + C.TRAY_WIN_PAD, c = Ui.fieldToFrame(mx, my), e = Ui.fieldToFrame(mx + ru, my), r = Math.abs(e.x - c.x);
+      return { cx: c.x, cy: c.y, hw: r, hh: r, rr: r, round: true, hand: Ui.fieldToFrame(T.x, T.y) };
+    }
+    const el = $(STEPS[id].el); if (!el || !el.getClientRects().length) return null;
+    const r = Ui.rel(el), hw = r.w / 2 + C.WIN_PAD, hh = r.h / 2 + C.WIN_PAD, rb = id !== 'rain' && $('btn-rain');
+    // подпись таблички — над полосой Ливня (не поверх её текста)
+    return { cx: r.cx, cy: r.cy, hw, hh, rr: Math.min(hh, 24), hand: { x: r.cx + 4, y: r.cy + 6 }, capBottom: rb && rb.getClientRects().length ? Ui.rel(rb).y - C.CAP_GAP : 0 };
+  }
+  // Затемнение с мягким окном: фон слоя — радиальный градиент (эллипс, описанный вокруг объекта, прозрачен до WIN_CLEAR своего
+  // радиуса и темнеет к краю), #tutor-win — пунктирная рамка; прозрачность слоя = вход/выход.
+  let capPlaced = false;
+  const winEl = $('tutor-win');
+  function drawLayer(now){
+    if (!st) return;
+    const fr = $('frame'), fw = fr.clientWidth, fh = fr.clientHeight;
+    const a = st.out ? Math.max(0, 1 - (now - st.out) / C.OUT_MS) : Math.min(1, (now - st.t0) / C.IN_MS);
+    if (st.out && a <= 0){ st = null; hideLayer(); return; }
+    layer.style.opacity = a.toFixed(3);
+    const w = win(st.id);
+    if (w){
+      const u = st.out ? 1 : Math.min(1, (now - st.t0) / C.IN_MS), k = 1 + (C.WIN_IN_K - 1) * (1 - u) * (1 - u);   // окно сжимается к объекту
+      const hw = w.hw * k, hh = w.hh * k;
+      winEl.style.left = (w.cx - hw).toFixed(1) + 'px'; winEl.style.top = (w.cy - hh).toFixed(1) + 'px';
+      winEl.style.width = (hw * 2).toFixed(1) + 'px'; winEl.style.height = (hh * 2).toFixed(1) + 'px';
+      winEl.style.borderRadius = Math.min(w.rr * k, hw, hh).toFixed(1) + 'px';
+      const q = w.round ? 1 : Math.SQRT2, ex = hw * q + C.WIN_SOFT, ey = hh * q + C.WIN_SOFT, cl = (1 - C.WIN_SOFT / Math.min(ex, ey) * 1.6) * 100;   // эллипс через углы окна (круг — по кругу) + мягкий край
+      layer.style.background = `radial-gradient(ellipse ${ex.toFixed(1)}px ${ey.toFixed(1)}px at ${w.cx.toFixed(1)}px ${w.cy.toFixed(1)}px, rgba(24,18,38,0) ${Math.max(40, cl).toFixed(1)}%, rgba(24,18,38,${C.DIM_A}) 100%)`;
+      // подпись: под окном, если оно в верхней половине экрана, иначе над ним; не вылезает за края
+      const ch = capEl.offsetHeight || 32, cw = capEl.offsetWidth || 200, below = w.cy < fh * 0.5;
+      const cy = w.capBottom ? w.capBottom - ch : below ? w.cy + hh + C.CAP_GAP : w.cy - hh - C.CAP_GAP - ch;
+      const cx = Math.max(cw / 2 + C.CAP_EDGE, Math.min(fw - cw / 2 - C.CAP_EDGE, w.cx));
+      capEl.style.left = Math.round(cx) + 'px'; capEl.style.top = Math.round(Math.max(C.CAP_EDGE, Math.min(fh - ch - C.CAP_EDGE, cy))) + 'px';
+      capPlaced = true;
+    } else { winEl.style.width = winEl.style.height = '0px'; layer.style.background = `rgba(24,18,38,${C.DIM_A})`; }
+    capEl.style.opacity = capPlaced ? '1' : '0';
+  }
+  // Тап по затемнению: шаг «ящик» — закрыть; шаг таблички — только по табличке (в окне): шаг закрыт, нажатие уходит в табличку.
+  layer.addEventListener('click', (e) => {
+    if (!st || st.out) return;
+    const now = performance.now(), S = STEPS[st.id];
+    if (now - st.t0 < (st.id === 'tray' ? C.TRAY_HOLD_MS + C.TRAY_RUN_MS : C.TAP_MIN_MS)) return;   // «ящик» — сначала показать выпуск
+    log('input', 'tutor.tap', st.id);
+    if (S.any){ close('tap'); return; }
+    const fr = $('frame').getBoundingClientRect(), x = e.clientX - fr.left, y = e.clientY - fr.top, w = win(st.id);
+    if (w && Math.abs(x - w.cx) <= w.hw && Math.abs(y - w.cy) <= w.hh){ const el = $(S.el); close('tap'); if (el) el.click(); return; }
+    capEl.classList.remove('nudge'); void capEl.offsetWidth; capEl.classList.add('nudge');   // мимо: подпись качнулась
+  });
+  // Нажатия табличек любым путём (касание, клавиша, хук) засчитывают шаг и закрывают его.
+  const act = (id) => () => { if (st && !st.out && st.id === id) close('action'); f()[FL[id]] = true; };
+  Bus.on('ui.squeeze', act('merge')); Bus.on('squeeze.start', act('merge'));
+  Bus.on('buy', act('seed'));
+  Bus.on('income', act('income')); Bus.on('bed', act('income'));
+  Bus.on('rain.start', act('rain'));
+  Bus.on('harvest.start', abort);
+
+  // ===================== рука-напоминание (первая половина поля 1) =====================
+  // Можно ли руке быть: поле 1, шкала урожая меньше половины, рука ещё не выключена навсегда.
+  function handAllowed(s){
+    const F = f(); if (F.handOff || s.fi !== 0) return false;
+    if (Ui.barFrac() >= C.HAND_HALF){ F.handOff = true; App.save(); log('event', 'tip', 'hand off'); return false; }
+    return true;
+  }
+  // lit — табличка «горит»: можно нажать с толком прямо сейчас. all — для demo: без флагов.
   function candidates(s, now, all){
-    const F = f(), out = {}, tight = Ui.tight(s) && !Ui.sqOn();
-    const add = (id, nudgeOk) => { out[id] = { id, kind: 'tap', el: EL[id], teach: all || !F[FLAG[id]], nudge: nudgeOk }; };
-    if (isReady(s)) add('harvest', true);
+    const out = {}, tight = Ui.tight(s) && !Ui.sqOn();
+    const add = (id, nudgeOk) => { out[id] = { id, kind: 'tap', el: EL[id], teach: false, nudge: nudgeOk && (all || done(id)) }; };
+    if (all && isReady(s)) add('harvest', true);
     if (tight || all) add('merge', tightSince && now - tightSince >= C.TIGHT_NUDGE_MS);
-    const lit = { seed: canSeed(s), income: canInc(s), rain: rainReady(s) };
+    const lit = { seed: canSeed(s) && !seedMax(s), income: canInc(s), rain: rainReady(s) };
     for (const id in lit){ if (lit[id]){ if (!litSince[id]) litSince[id] = now; } else litSince[id] = 0; }
     const ripe = (id) => litSince[id] && now - litSince[id] >= C.IDLE_MS && now - lastInput >= C.QUIET_MS;
     for (const id in lit) if (lit[id] || (all && forced && forced.id === id)) add(id, ripe(id));
@@ -7667,37 +8128,44 @@ const Ftue = (() => {
   function update(now){
     const s = G.s;
     let h = null;
-    if (s && !G.harv && !s.harvested && G.screen === 'game'){
+    if (st && !st.out && (!s || G.screen !== 'game' || G.harv)) abort();   // открылся экран поверх (меню, попап) — шаг не засчитан, вернётся
+    if (st && !st.out){
+      if (s) stepTick(s, now);
+      if (st && !st.out){ const w = win(st.id); if (w) h = { id: st.id, kind: 'tap', teach: true, step: true, el: STEPS[st.id].el, pt: w.hand }; }
+    } else if (s && !G.harv && !s.harvested && G.screen === 'game'){
       const tight = Ui.tight(s) && !Ui.sqOn();
       if (tight){ if (!tightSince) tightSince = now; } else tightSince = 0;
       if (forced && now < forced.until){ const c = candidates(s, now, true); h = c[forced.id] || null; }
       else {
         forced = null;
-        const c = candidates(s, now, false);
-        h = TEACH.map(id => c[id]).find(x => x && x.teach) || NUDGE.map(id => c[id]).find(x => x && x.nudge) || null;
+        const id = nextStep(s);
+        if (id){ open(id, now, false); const w = win(id); if (w) h = { id, kind: 'tap', teach: true, step: true, el: STEPS[id].el, pt: w.hand }; }
+        else if (handAllowed(s)){ const c = candidates(s, now, false); h = NUDGE.map(k => c[k]).find(x => x && x.nudge) || null; }
       }
     }
+    drawLayer(now);
     show(h, now);
   }
 
-  // ---------- показ ----------
+  // ---------- показ руки ----------
   function show(h, now){
     cur = h;
     const handEl = $('hand');
-    const el = h ? $(h.el) : null;
+    const el = h && h.el ? $(h.el) : null;
     if (hiEl !== el){ if (hiEl) hiEl.classList.remove('hint'); hiEl = el; if (hiEl) hiEl.classList.add('hint'); }
     if (!h){ handEl.classList.remove('show'); return; }
     const T = target(h);
     if (!T){ handEl.classList.remove('show'); return; }
-    const key = h.id;   // одна строка журнала на появление подсказки (повтор той же — не чаще LOG_GAP_MS)
-    if (key !== logged.id || now - logged.t > C.LOG_GAP_MS) log('event', 'tip', h.id + (h.teach ? '' : ' nudge') + ' tap');
+    const key = h.id + (h.step ? ' step' : '');   // одна строка журнала на появление подсказки (повтор той же — не чаще LOG_GAP_MS)
+    if (key !== logged.id || now - logged.t > C.LOG_GAP_MS) log('event', 'tip', h.id + (h.step ? ' step' : ' nudge') + ' tap');
     logged = { id: key, t: now };
     const m = tapMotion(now), S = C.HAND_PX;
     handEl.classList.add('show');
     handEl.style.transform = `translate(${Math.round(T.x + m.dx - TIP[0] * S)}px,${Math.round(T.y + m.dy - TIP[1] * S)}px) scale(${m.k})`;
   }
-  // Точка цели в CSS px от #frame (куда жмёт палец): центр кнопки, чуть ниже и правее.
+  // Точка цели в CSS px от #frame (куда жмёт палец): у шага — объект шага; у напоминания — центр кнопки, чуть ниже и правее.
   function target(h){
+    if (h.pt) return h.pt;
     const el = $(h.el); if (!el || !el.getClientRects().length) return null;
     if (el.getAnimations && el.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.getTiming().iterations !== Infinity)) return null;   // кнопка ещё едет — рука ждёт
     const r = Ui.rel(el); if (!r.w) return null; return { x: r.cx + 4, y: r.cy + 6 };
@@ -7709,33 +8177,28 @@ const Ftue = (() => {
     return { dx: dd, dy: dd * 1.2, k };
   }
 
-  // ---------- флаги «уже умеет» ----------
-  Bus.on('squeeze.start', () => { f().merge6 = true; });
-  Bus.on('ui.squeeze', () => { f().merge6 = true; });   // нажатие «Слить» сработало (и без squeeze в ядре — волна зова)
-  Bus.on('buy', () => { f().seed6 = true; });
-  Bus.on('bed', () => { f().income6 = true; });
-  Bus.on('income', () => { f().income6 = true; });
-  Bus.on('rain.start', () => { f().rain = true; });
+  // ---------- флаги и сброс ----------
   Bus.on('harvest.end', () => { f().harvest1 = true; });
   Bus.on('barn.buy', () => { f().barn = true; });
   Bus.on('ui.button', (e, m) => { if (litSince[e.name]) litSince[e.name] = m.now; });   // нажал горящую — отсчёт заново
-  Bus.on('field.start', () => { forced = null; tightSince = 0; for (const k in litSince) litSince[k] = 0; });
+  Bus.on('field.start', () => { abort(); forced = null; tightSince = 0; lastEndT = -1e9; for (const k in litSince) litSince[k] = 0; });
   Bus.on('frame', (e) => update(e.now));
-  // Касание откладывает напоминания на QUIET_MS (обучающая рука остаётся: она про то, что ещё не нажато).
+  // Касание откладывает напоминания на QUIET_MS.
   function touched(){ lastInput = performance.now(); }
   document.addEventListener('pointerdown', touched, true);
   document.addEventListener('keydown', touched, true);
 
   // ---------- проверка и демо ----------
-  // Что показывает рука сейчас — в координатах окна (CSS px), для бота «иду за рукой» и для съёмки.
+  // Что показывает рука сейчас — в координатах окна (CSS px), для бота «иду за рукой» и для съёмки. step — шаг затемнением.
   function hint(){
     if (!cur) return null;
     const fr = $('frame').getBoundingClientRect(), T = target(cur); if (!T) return null;
-    return { id: cur.id, kind: cur.kind, teach: !!cur.teach, at: { x: fr.left + T.x, y: fr.top + T.y } };
+    return { id: cur.id, kind: cur.kind, teach: !!cur.teach, step: !!cur.step, at: { x: fr.left + T.x, y: fr.top + T.y } };
   }
-  // demo(n): подготовить состояние под шаг n и держать его руку DEMO_MS.
+  // demo(n): рука-напоминание шага n (1 merge … 5 harvest) — DEMO_MS, без флагов.
   function demo(n){
     const id = STEP[n], s = G.s; if (!id || !s) return false;
+    abort();
     if (id === 'merge') Ui.demo('panel-tight');
     if (id === 'seed') s.coins = Math.max(s.coins, seedPrice(s));
     if (id === 'income') s.coins = Math.max(s.coins, incPrice(s));
@@ -7745,10 +8208,22 @@ const Ftue = (() => {
     forced = { id, until: performance.now() + C.DEMO_MS };
     return true;
   }
+  // demoStep(id): шаг затемнением на любом поле, без флагов (ui.demo('tutor-<id>')).
+  function demoStep(id){
+    const s = G.s; if (!s || !STEPS[id]) return false;
+    abort(); forced = null;
+    if (id === 'merge') Ui.demo('panel-tight');
+    if (id === 'seed') s.coins = Math.max(s.coins, seedPrice(s));
+    if (id === 'income') s.coins = Math.max(s.coins, incPrice(s));
+    if (id === 'rain'){ s.rain.until = 0; s.rain.charge = Math.max(s.rain.charge, rainNeed(s)); }
+    App.refresh();
+    open(id, performance.now(), true);
+    return true;
+  }
   const H = window.PRIG_OGOROD_CLAUDE;
-  if (H && H.ui){ H.ui.hint = hint; H.ui.ftue = () => Object.assign({}, f()); }
+  if (H && H.ui){ H.ui.hint = hint; H.ui.ftue = () => Object.assign({}, f()); H.ui.tutor = () => st && !st.out ? { id: st.id, ms: Math.round(performance.now() - st.t0) } : null; }
 
-  return { C, update, hint, demo, cur: () => cur };
+  return { C, update, hint, demo, demoStep, active: () => !!st && !st.out, cur: () => cur };
 })();
 App.boot();
 </script>
